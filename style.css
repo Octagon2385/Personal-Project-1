@@ -24,6 +24,8 @@
     inset -1.5px -1.5px 1px -0.5px rgb(255 255 255 / 0.6),
     inset 0 -8px 14px -10px rgb(255 255 255 / 0.8);
   --lift: 0 10px 34px -6px rgb(20 50 95 / 0.24), 0 1px 3px rgb(20 50 95 / 0.1);
+  --ball-1: rgb(255 255 255 / 0.75);
+  --ball-2: rgb(196 217 240 / 0.75);
   --base: #cfe2f5;
   --glow-1: #ffc48f;
   --glow-2: #8fdcdd;
@@ -54,6 +56,8 @@
       inset 1.5px 1.5px 1px -0.5px rgb(255 255 255 / 0.42),
       inset -1.5px -1.5px 1px -0.5px rgb(255 255 255 / 0.2);
     --lift: 0 12px 36px -6px rgb(0 4 14 / 0.6);
+    --ball-1: rgb(150 180 220 / 0.34);
+    --ball-2: rgb(60 90 140 / 0.4);
     --base: #0b1728;
     --glow-1: #74401f;
     --glow-2: #0d5561;
@@ -127,7 +131,7 @@ main {
   max-width: 30rem;
   margin: 0 auto;
   padding: calc(0.9rem + env(safe-area-inset-top)) 1rem calc(2rem + env(safe-area-inset-bottom));
-  overflow-x: clip; /* the turning wheel's square box is wider than a phone */
+  overflow-x: clip; /* a shaken ball can swing past the edge */
 }
 
 .stall { display: grid; justify-items: center; align-content: start; min-width: 0; }
@@ -136,134 +140,122 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .toolbar { display: flex; flex: none; padding: 2px; border-radius: 999px; }
 .toolbar button { width: 46px; min-height: 46px; padding: 0; background: transparent; color: var(--ink); }
 
-/* Wheel */
+/* The ball */
 .stage {
   position: relative;
-  width: min(100%, 25rem, 60vh);
-  min-width: 260px;
+  width: min(86%, 23rem, 50vh);
+  min-width: 230px;
   aspect-ratio: 1;
-  margin-top: 1.6rem;
-  border-radius: 50%;
+  margin-top: 1.4rem;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
 }
 
-/* The glass ring the wheel sits in. */
-.stage::before, .start-wheel::before {
-  content: "";
-  position: absolute;
-  inset: 0.5%;
+.stage.dragging { cursor: grabbing; }
+
+.ball {
+  position: relative;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
-  box-shadow: var(--edge), 0 24px 50px -14px rgb(15 45 90 / 0.42);
+  background: linear-gradient(160deg, var(--ball-1), var(--ball-2));
+  box-shadow: 0 34px 60px -18px rgb(15 45 90 / 0.5), 0 6px 16px -4px rgb(15 45 90 / 0.2);
 }
 
-.stage.dragging { cursor: grabbing; }
-.stage > #wheel, .stage > #ghost { position: absolute; inset: 0; width: 100%; height: 100%; }
+.blobs { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; isolation: isolate; }
 
-/* A fixed light source: the shine stays put while the wheel turns under it. */
-.sheen {
+.blobs i {
   position: absolute;
-  inset: 5%;
+  inset: 10%;
+  border-radius: 50%;
+}
+
+.blobs i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fill), color-mix(in srgb, var(--fill) 72%, transparent) 42%, transparent);
+  opacity: 0;
+  transform: scale(0.2);
+  transition: opacity 0.5s, transform 0.8s var(--spring);
+}
+
+.blobs i.on::before { opacity: 0.92; transform: none; }
+.won .blobs i.on::before { opacity: 0.12; }
+.won .blobs i.winning { z-index: 1; }
+.won .blobs i.winning::before { opacity: 1; transform: scale(2.5); }
+
+/* Light on the glass. It stays put while the liquid moves underneath. */
+.shine {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background:
-    radial-gradient(85% 60% at 32% 4%, rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.06) 62%, transparent 63%),
-    radial-gradient(circle, transparent 60%, rgb(10 30 70 / 0.14));
+    radial-gradient(26% 17% at 32% 17%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.35) 55%, transparent),
+    radial-gradient(70% 52% at 40% 12%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(60% 30% at 58% 97%, rgb(255 255 255 / 0.5), transparent);
   box-shadow:
-    inset 0 2px 3px rgb(255 255 255 / 0.75),
-    inset 0 -3px 8px rgb(255 255 255 / 0.4),
-    0 0 0 0.5px rgb(10 30 70 / 0.12);
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    inset 0 3px 8px rgb(255 255 255 / 0.8),
+    inset 0 -10px 26px rgb(255 255 255 / 0.4),
+    inset 0 0 46px rgb(10 30 70 / 0.16);
   pointer-events: none;
 }
 
-/* The winner reaches past the shine's edge, so the shine steps back. */
-.won .sheen { opacity: 0; }
-.sheen { transition: opacity 0.35s; }
-
-#ghost { opacity: 0; transition: opacity 0.4s; }
-.empty #ghost { opacity: 0.4; }
-
-#wheel { will-change: transform; }
-#wheel text { font-weight: 700; letter-spacing: -0.01em; }
-#wheel path, #ghost path, #start-disc path { stroke: var(--cut); stroke-width: 1.1; }
-#wheel path { transition: fill 0.3s; }
-#wheel .peg { fill: #fff; }
-.slice { transition: opacity 0.35s, transform 0.5s var(--spring); }
-.slice.dim { opacity: 0.38; }
-.slice.winner-slice { transform: scale(1.06); }
-
-.pointer {
+.plate.glass {
   position: absolute;
-  top: -6.5%;
-  left: calc(50% - 6.5%);
-  width: 13%;
-  height: auto;
-  fill: #fff;
-  filter: drop-shadow(0 3px 5px rgb(10 30 70 / 0.38));
-  transform-origin: 50% 35%;
-  pointer-events: none;
-}
-
-#pin-dot { fill: #b4c4d6; }
-
-.spin.glass {
-  position: absolute;
-  inset: 0;
-  width: 27%;
-  height: 27%;
-  min-height: 0;
-  margin: auto;
-  padding: 0;
-  border-radius: 50%;
-  background: linear-gradient(160deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.6));
-  -webkit-backdrop-filter: blur(9px) saturate(2);
-  backdrop-filter: blur(9px) saturate(2);
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 70%;
+  min-height: 38%;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  translate: -50% -50%;
+  border-radius: 30px;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.62));
   color: #0c1b2e;
-  font-size: clamp(1.15rem, 5.6vw, 1.5rem);
+  text-align: center;
+  transition: width 0.45s var(--spring), border-radius 0.45s;
+}
+
+.plate.waiting { width: 38%; border-radius: 50%; }
+.empty .plate.waiting { color: rgb(12 27 46 / 0.45); }
+#plate-treat { font-size: 2.1rem; line-height: 1.15; }
+.waiting #plate-treat { display: none; }
+
+#plate-name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--size);
   font-weight: 800;
+  line-height: 1.12;
   letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
-.spin.glass:disabled { opacity: 1; color: rgb(12 27 46 / 0.5); }
-.spinning .spin.glass:disabled { color: #0c1b2e; transform: scale(0.86); }
-
-/* A ring invites the first tap, then stays away. */
-.spin::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  opacity: 0;
-  pointer-events: none;
-}
+.waiting #plate-name { font-size: 2.6rem; line-height: 1; }
 
 .hint {
   display: grid;
   align-content: center;
-  min-height: 3.2rem;
+  min-height: 3.4rem;
   max-width: 100%;
-  margin-top: 0.4rem;
+  margin-top: 0.7rem;
   color: var(--muted);
   text-align: center;
 }
 
-/* While spinning, this shows the name under the pin. */
-.hint.live {
-  display: block;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 3.2rem;
-  letter-spacing: -0.025em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.shake { width: 100%; max-width: 25rem; min-height: 58px; font-size: 1.1rem; }
+.won ~ .shake { margin-top: 0.75rem; background: var(--cell); color: var(--ink); box-shadow: none; }
 
 /* Result */
 .slot { width: 100%; max-width: 25rem; }
@@ -338,7 +330,7 @@ button:not(:disabled):active, .button:active { transform: scale(1.045); transiti
 button:not(:disabled):active::before, .button:active::before { opacity: 1; transition-duration: 0.05s; }
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.stage :focus-visible, .primary:focus-visible { outline-color: var(--ink); }
+.primary:focus-visible { outline-color: var(--ink); }
 
 .icon {
   flex: none;
@@ -363,8 +355,6 @@ button:not(:disabled):active::before, .button:active::before { opacity: 1; trans
 #share.done .tray { opacity: 0; }
 
 @media (hover: hover) {
-  .spin:not(:disabled):hover { transform: scale(1.05); }
-  .spin:not(:disabled):active { transform: scale(1.1); }
   .button:hover .icon { transform: translate(2px, -2px); }
   #share:not(.done):hover .arrow { transform: translateY(-2px); }
   li button:not(:disabled):hover .icon { transform: rotate(90deg); }
@@ -622,18 +612,33 @@ body:has(.sheet[open]) { overflow: hidden; }
 .start .glass { color: var(--ink); }
 #enter-nearby { background: linear-gradient(160deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.52)); color: #0c1b2e; }
 
-.start-wheel {
-  --size: clamp(26rem, 122vw, 38rem);
+.start-ball {
+  --size: clamp(23rem, 104vw, 34rem);
   position: absolute;
-  top: max(16.5rem, 37vh);
+  top: max(17rem, 38vh);
   left: 50%;
   width: var(--size);
+  height: var(--size);
   margin-left: calc(var(--size) / -2);
-  aspect-ratio: 1;
 }
 
-.start-wheel svg { position: relative; display: block; width: 100%; height: 100%; }
-.start-hub { position: absolute; inset: 0; width: 27%; height: 27%; margin: auto; border-radius: 50%; }
+.treats i {
+  position: absolute;
+  top: calc(50% - 0.6em + var(--y) * 1%);
+  left: calc(50% - 0.6em + var(--x) * 1%);
+  font-size: calc(var(--size) * 0.13);
+  font-style: normal;
+  line-height: 1.2;
+  filter: drop-shadow(0 6px 8px rgb(10 30 70 / 0.28));
+}
+
+.treats i:nth-child(1) { --x: 14; --y: -31; --r: 14deg; }
+.treats i:nth-child(2) { --x: -20; --y: -19; --r: -12deg; }
+.treats i:nth-child(3) { --x: 30; --y: -6; --r: -8deg; }
+.treats i:nth-child(4) { --x: -33; --y: 5; --r: 16deg; }
+.treats i:nth-child(5) { --x: 4; --y: 1; --r: 6deg; }
+.treats i:nth-child(6) { --x: -10; --y: 26; --r: -10deg; }
+.treats i { rotate: var(--r); }
 
 /* Everything that only runs for people who are happy with motion. */
 @media (prefers-reduced-motion: no-preference) {
@@ -642,15 +647,17 @@ body:has(.sheet[open]) { overflow: hidden; }
   @keyframes lift { from { opacity: 0; transform: translateY(18px); } }
   @keyframes slide { from { transform: translateY(70%) scale(0.94); opacity: 0; } }
   @keyframes fade { from { opacity: 0; } }
-  @keyframes invite { 0% { opacity: 0.95; transform: none; } 60%, 100% { opacity: 0; transform: scale(1.55); } }
   @keyframes pop { from { opacity: 0; transform: translateY(-26px) scale(0.88); } }
   @keyframes rise { from { opacity: 0; transform: translateY(0.6em) scale(0.9); } }
 
-  .start-wheel { animation: arrive 1.1s var(--glide) backwards; }
-  #start-disc { animation: turn 60s linear infinite; }
+  @keyframes float { to { transform: translate(6%, -14%) rotate(9deg); } }
+  .start-ball { animation: arrive 1.1s var(--glide) backwards; }
+  .start .blobs { animation: turn 40s linear infinite; }
+  .treats i { animation: float 3.4s ease-in-out infinite alternate; }
+  .treats i:nth-child(2n) { animation-duration: 4.3s; animation-direction: alternate-reverse; }
+  .treats i:nth-child(3n) { animation-duration: 5.1s; }
   .start-copy > * { animation: lift 0.7s 0.1s var(--glide) backwards; }
   .start-copy > :nth-child(2) { animation-delay: 0.28s; }
-  .stage:not(.used) .spin:not(:disabled)::after { animation: invite 2.4s 1.4s ease-out infinite; }
   .ticket { animation: pop 0.6s var(--spring) backwards; }
   .winner span { animation: rise 0.5s calc(0.16s + var(--i) * 0.06s) var(--spring) backwards; }
   .shared { animation: pop 0.5s 0.3s var(--spring) backwards; }
@@ -686,14 +693,14 @@ body:has(.sheet[open]) { overflow: hidden; }
     padding: 2.25rem 2rem 3rem;
   }
   h1 { font-size: 2.75rem; }
-  .stage { width: min(100%, 29rem, 60vh); }
+  .stage { width: min(88%, 26rem, 52vh); }
   .board { padding: 1.5rem 1.25rem 1.25rem; }
   .sheet { margin: auto; }
   .start-copy { max-width: 66rem; justify-content: center; gap: 2rem; padding: 0 2rem; }
   .start h1 { font-size: clamp(4rem, 7vw, 6rem); }
   .start-actions { display: flex; }
   .start button { padding: 0 1.7rem; }
-  .start-wheel { --size: 50rem; top: calc(50% - 25rem); left: 80%; }
+  .start-ball { --size: 42rem; top: calc(50% - 21rem); left: 77%; }
 }
 
 /* Phones on their side. */
@@ -702,5 +709,5 @@ body:has(.sheet[open]) { overflow: hidden; }
   .start h1 { font-size: 2.6rem; }
   .start-actions { display: grid; justify-items: start; }
   .start button { min-height: 50px; padding: 0 1.4rem; }
-  .start-wheel { --size: 26rem; top: calc(50% - 13rem); left: 78%; }
+  .start-ball { --size: 21rem; top: calc(50% - 10.5rem); left: 78%; }
 }

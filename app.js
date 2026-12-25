@@ -2,14 +2,13 @@
   'use strict';
 
   // github.io shares browser storage between all of a user's project sites,
-  // so the keys need to be specific to this app.
+  // so the keys need to be specific to this app. They keep the app's first name,
+  // from when it had a wheel, so that saved lists carry on working.
   const STORAGE_KEY = 'where-to-eat-spinner:places';
   const SOUND_KEY = 'where-to-eat-spinner:sound';
+  const MOTION_KEY = 'where-to-eat-spinner:motion';
   const MAX_LENGTH = 60;
   const MAX_SHARED = 100;
-  const SPIN_MS = 5000;
-  const LABEL_LENGTH = 65; // room for a name between the hub and the rim
-  const FLICK_SPEED = 0.15; // degrees per millisecond
   const EXAMPLES = ['Pizza', 'Sushi', 'Tacos', 'Noodles', 'Burgers', 'Curry'];
   const COLORS = [
     { fill: '#e5383f', text: '#ffffff' },
@@ -22,9 +21,9 @@
 
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
-  const wheel = $('wheel');
-  const pointer = $('pointer');
-  const spinButton = $('spin');
+  const ball = $('ball');
+  const plate = $('plate');
+  const shakeButton = $('shake');
   const hint = $('hint');
   const ticket = $('ticket');
   const nameInput = $('name');
@@ -34,15 +33,14 @@
 
   let canSave = true;
   let places = load(); // [{ name, on, food?, lat?, lon? }]
-  let active = []; // names currently on the wheel
-  let rotation = 0;
-  let spinning = false;
-  let reloadAfterSpin = false;
+  let active = []; // names currently in the ball
+  let picking = false;
+  let reloadAfterPick = false;
   let removed = null;
   let sharedNames = [];
   let soundOn = readSound();
 
-  const mod = (value, size) => ((value % size) + size) % size;
+  const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
   const SPRING = 'cubic-bezier(0.3, 1.5, 0.6, 1)';
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -125,156 +123,119 @@
   }
 
   function colorFor(index) {
-    // Stop the last slice matching the first one it sits next to.
-    const wraps = index > 0 && index === active.length - 1 && index % COLORS.length === 0;
-    return COLORS[wraps ? 4 : index % COLORS.length];
+    return COLORS[index % COLORS.length];
   }
 
-  function svg(tag, attributes, text) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-    if (text) node.textContent = text;
-    return node;
-  }
+  /* ---------- The ball ---------- */
 
-  // Angles run clockwise from the pointer at the top.
-  function polar(radius, degrees) {
-    const radians = (degrees * Math.PI) / 180;
-    return [radius * Math.sin(radians), -radius * Math.cos(radians)];
-  }
-
-  function wedge(start, size) {
-    // A single slice stops just short of a full turn, which an arc can't draw.
-    const span = Math.min(size, 359.99);
-    const from = polar(108, start).join(' ');
-    const to = polar(108, start + span).join(' ');
-    return `M0 0L${from}A108 108 0 ${span > 180 ? 1 : 0} 1 ${to}Z`;
-  }
-
-  function drawGhost() {
-    $('ghost').append(...COLORS.map(({ fill }, i) => svg('path', { d: wedge(i * 60, 60), fill })));
-  }
-
-  // One entry per slice, kept between redraws so slices can grow and shrink.
-  // `weight` runs from 0 (closed) to 1 (full size).
-  let slices = [];
-  let morph = 0;
-
-  function makeSlice(name) {
-    const group = svg('g', { class: 'slice' });
-    const path = svg('path', {});
-    const text = svg('text', { x: 102, 'text-anchor': 'end', 'dominant-baseline': 'central' });
-    const peg = svg('circle', { r: 2.2, class: 'peg' });
-    group.append(path, text, peg);
-    return { name, group, path, text, peg, weight: 0, from: 0, target: 1 };
-  }
-
-  // Long names go on two lines, split at the space nearest the middle.
-  function splitName(name, size) {
-    if (name.length < 13 || size < 24 || !name.includes(' ')) return [name];
-    const spaces = [...name.matchAll(/ /g)].map((match) => match.index);
-    const middle = name.length / 2;
-    const at = spaces.reduce((best, i) => (Math.abs(i - middle) < Math.abs(best - middle) ? i : best));
-    return [name.slice(0, at), name.slice(at + 1)];
-  }
-
-  function writeLabel(slice, size) {
-    const lines = splitName(slice.name, size).map((line) => Array.from(line));
-    const longest = Math.max(...lines.map((line) => line.length));
-    // Shrink to fit between hub and rim, then cut what still won't.
-    const fontSize = Math.min(
-      12,
-      Math.max(3, (size * 0.92) / lines.length),
-      Math.max(6.5, LABEL_LENGTH / (longest * 0.6)),
-    );
-    const maxChars = Math.floor(LABEL_LENGTH / (fontSize * 0.6));
-    const words = lines.map((line) => (line.length > maxChars
-      ? `${line.slice(0, maxChars - 1).join('').trimEnd()}…`
-      : line.join('')));
-    slice.text.setAttribute('font-size', fontSize);
-    if (slice.label === words.join('\n')) return;
-    slice.label = words.join('\n');
-    slice.text.replaceChildren(...words.map((line, i) => svg('tspan', {
-      x: 102,
-      dy: words.length === 1 ? 0 : `${i ? 1.1 : -0.55}em`,
-    }, line)));
-  }
-
-  function layoutSlices() {
-    const total = slices.reduce((sum, slice) => sum + slice.weight, 0) || 1;
-    let angle = 0;
-    for (const slice of slices) {
-      const { path, text, peg, weight } = slice;
-      const size = (weight / total) * 360;
-      path.setAttribute('d', wedge(angle, size));
-      const [cx, cy] = polar(104.5, angle);
-      peg.setAttribute('cx', cx);
-      peg.setAttribute('cy', cy);
-      writeLabel(slice, size);
-      text.setAttribute('transform', `rotate(${angle + size / 2 - 90})`);
-      text.style.opacity = weight;
-      angle += size;
-    }
-  }
-
-  // Finish any growing or shrinking at once, leaving equal slices in list order.
-  function settleWheel() {
-    cancelAnimationFrame(morph);
-    slices = slices.filter((slice) => slice.target === 1);
-    slices.forEach((slice) => { slice.weight = 1; });
-    wheel.replaceChildren(...slices.map((slice) => slice.group));
-    layoutSlices();
-  }
-
-  function drawWheel() {
-    cancelAnimationFrame(morph);
-    const old = slices;
-    slices = active.map((name) => old.find((slice) => slice.name === name) || makeSlice(name));
-    slices.forEach((slice, index) => {
-      const color = colorFor(index);
-      slice.target = 1;
-      slice.path.style.fill = color.fill;
-      slice.text.style.fill = color.text;
-      slice.group.classList.remove('dim', 'winner-slice');
+  // Each colour in the ball is a soft blob on a spring. `home` is where it rests.
+  function makeBlobs(box) {
+    return COLORS.map(({ fill }, i) => {
+      const node = document.createElement('i');
+      node.style.setProperty('--fill', fill);
+      box.append(node);
+      const angle = (i / COLORS.length) * Math.PI * 2 - 1.2;
+      const home = { x: Math.cos(angle) * 27, y: Math.sin(angle) * 27 };
+      const blob = { node, home, x: home.x, y: home.y, vx: 0, vy: 0 };
+      placeBlob(blob);
+      return blob;
     });
-    // Slices on their way out keep their place until they have closed.
-    old.forEach((slice, index) => {
-      if (slices.includes(slice)) return;
-      slice.target = 0;
-      slices.splice(slices.indexOf(old[index - 1]) + 1, 0, slice);
+  }
+
+  function placeBlob({ node, x, y }) {
+    // Blobs are 80% of the ball, so 1% of the ball is 1.25% of a blob.
+    node.style.transform = `translate(${(x * 1.25).toFixed(2)}%, ${(y * 1.25).toFixed(2)}%)`;
+  }
+
+  const blobs = makeBlobs($('blobs'));
+  const body = { x: 0, y: 0, vx: 0, vy: 0 }; // the ball itself, in pixels
+  let energy = 0; // 0 is still, 1 is a full shake
+  let grab = null; // where a finger is holding the ball
+  let frameId = 0;
+  let lastFrame = 0;
+
+  function wakeBall() {
+    if (frameId || reducedMotion()) return;
+    lastFrame = performance.now();
+    frameId = requestAnimationFrame(moveBall);
+  }
+
+  function moveBall(now) {
+    const step = Math.min(0.033, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+
+    const target = grab ? { x: grab.x, y: grab.y } : {
+      x: Math.sin(now / 27) * 20 * energy,
+      y: Math.sin(now / 19) * 11 * energy,
+    };
+    const ax = (target.x - body.x) * 420 - body.vx * 22;
+    const ay = (target.y - body.y) * 420 - body.vy * 22;
+    body.vx += ax * step;
+    body.vy += ay * step;
+    body.x += body.vx * step;
+    body.y += body.vy * step;
+    ball.style.transform = `translate(${body.x.toFixed(2)}px, ${body.y.toFixed(2)}px) rotate(${(body.x * 0.22).toFixed(2)}deg)`;
+
+    let stirred = Math.abs(body.vx) + Math.abs(body.vy) + Math.abs(body.x) + Math.abs(body.y);
+    blobs.forEach((blob, i) => {
+      // The liquid lags behind the glass, and a shake stirs it round.
+      const loose = 0.012 + i * 0.003;
+      const stir = energy * 1500;
+      blob.vx += ((blob.home.x - blob.x) * 38 - blob.vx * 3.2 - ax * loose - blob.y * stir * 0.02) * step;
+      blob.vy += ((blob.home.y - blob.y) * 38 - blob.vy * 3.2 - ay * loose + blob.x * stir * 0.02) * step;
+      blob.x += blob.vx * step;
+      blob.y += blob.vy * step;
+      const far = Math.hypot(blob.x, blob.y);
+      if (far > 44) { // bounce off the inside of the glass
+        blob.x *= 44 / far;
+        blob.y *= 44 / far;
+        blob.vx *= -0.5;
+        blob.vy *= -0.5;
+      }
+      placeBlob(blob);
+      stirred += Math.abs(blob.vx) + Math.abs(blob.vy);
     });
-    stage.classList.toggle('empty', active.length === 0);
-    paintPin();
-    if (reducedMotion() || (active.length === 0 && old.length === 0)) {
-      settleWheel();
+
+    if (stirred < 0.6 && !energy && !grab) {
+      ball.style.transform = '';
+      frameId = 0;
       return;
     }
-    wheel.replaceChildren(...slices.map((slice) => slice.group));
-    slices.forEach((slice) => { slice.from = slice.weight; });
-    const began = performance.now();
-    const frame = (now) => {
-      const t = Math.min(1, Math.max(0, (now - began) / 420));
-      const eased = 1 - (1 - t) ** 3;
-      slices.forEach((slice) => {
-        slice.weight = slice.from + (slice.target - slice.from) * eased;
-      });
-      if (t < 1) {
-        layoutSlices();
-        morph = requestAnimationFrame(frame);
-      } else {
-        settleWheel();
-      }
-    };
-    layoutSlices();
-    morph = requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(moveBall);
   }
 
-  function sliceAtPin() {
-    return Math.floor(mod(-rotation, 360) / (360 / active.length));
+  // The more places, up to six, the more colours in the ball.
+  function drawBall() {
+    blobs.forEach(({ node }, i) => {
+      node.classList.toggle('on', i < active.length);
+      node.classList.remove('winning');
+    });
+    stage.classList.toggle('empty', active.length === 0);
+    showOnPlate('');
   }
 
-  function paintPin() {
-    $('pin-dot').style.fill = active.length ? colorFor(sliceAtPin()).fill : '';
+  const TREATS = [
+    [/pizza|italian|trattoria/, '🍕'], [/sushi|japan/, '🍣'], [/taco|mexic|burrito/, '🌮'],
+    [/noodle|ramen|pho\b|mee\b|laksa/, '🍜'], [/burger/, '🍔'], [/curry|indian|kari\b/, '🍛'],
+    [/caf[eé]|coffee|kopi|espresso/, '☕'], [/chicken|ayam|wings/, '🍗'], [/bak(ery|ed)|bread|roti/, '🥐'],
+    [/ice.?cream|gelato/, '🍦'], [/chinese|dim.?sum|dumpling/, '🥟'], [/steak|grill|bbq|barbecue|korean/, '🥩'],
+    [/seafood|fish|ikan/, '🐟'], [/salad|vegan|vegetarian/, '🥗'], [/rice|nasi|thai|asian/, '🍚'],
+    [/sandwich|\bdeli/, '🥪'], [/kebab|doner|shawarma/, '🥙'], [/cake|dessert/, '🍰'],
+  ];
+
+  function treatFor(name) {
+    const place = find(name);
+    const words = `${name} ${(place && place.food) || ''}`.toLowerCase();
+    const match = TREATS.find(([pattern]) => pattern.test(words));
+    return match ? match[1] : '🍽️';
+  }
+
+  function showOnPlate(name) {
+    const { length } = name;
+    $('plate-treat').textContent = name ? treatFor(name) : '';
+    $('plate-name').textContent = name || '?';
+    plate.classList.toggle('waiting', !name);
+    plate.style.setProperty('--size', `${length < 12 ? 1.75 : length < 20 ? 1.4 : length < 32 ? 1.15 : 0.98}rem`);
   }
 
   // Rows are kept between redraws too, so switches slide and rows glide.
@@ -347,7 +308,7 @@
     if (!reducedMotion()) node.animate(frames, options);
   }
 
-  const shake = (node) => animate(node, [
+  const wobble = (node) => animate(node, [
     { transform: 'none' },
     { transform: 'translateX(-7px)' },
     { transform: 'translateX(6px)' },
@@ -368,7 +329,7 @@
     }
   }
 
-  // Fill the page with the winner's colour, spreading out from the wheel.
+  // Fill the page with the winner's colour, spreading out from the ball.
   function wash(color) {
     const layer = $('wash');
     document.body.classList.toggle('washed', Boolean(color));
@@ -385,27 +346,33 @@
   function closeResult() {
     if (!ticket.hidden) glideBoard(() => { ticket.hidden = true; hint.hidden = false; });
     stage.classList.remove('won');
+    shakeButton.textContent = 'Shake for me';
     wash(null);
   }
 
   function updateControls() {
-    stage.classList.toggle('spinning', spinning);
+    stage.classList.toggle('picking', picking);
     document.querySelectorAll('.board button, .board li input').forEach((control) => {
-      control.disabled = spinning;
+      control.disabled = picking;
     });
     $('sound').disabled = false;
-    spinButton.disabled = spinning || active.length < 2;
+    shakeButton.disabled = picking || active.length < 2;
+    shakeButton.textContent = picking ? 'Shaking…' : 'Shake for me';
   }
 
   function hintText() {
-    if (active.length >= 2) return 'Tap Spin, or flick the wheel.';
-    if (places.length > active.length && places.length >= 2) return 'Tick at least two places to spin.';
-    return places.length ? 'Add one more place to spin.' : 'Add at least two places to spin.';
+    if (active.length >= 2) {
+      if (motion === 'on') return 'Shake your phone, or tap the ball.';
+      if (motion === 'ask') return 'Tap the ball once to turn on shaking.';
+      return 'Tap the ball, or drag it side to side.';
+    }
+    if (places.length >= 2) return 'Switch on at least two places to shake.';
+    return places.length ? 'Add one more place to shake.' : 'Add at least two places to shake.';
   }
 
   function render() {
     active = places.filter((place) => place.on).map((place) => place.name);
-    drawWheel();
+    drawBall();
     drawList();
     closeResult();
     hint.textContent = hintText();
@@ -430,7 +397,7 @@
     place.on = !place.on;
     save();
     render();
-    say(place.on ? `${place.name} is back on the wheel.` : `Skipping ${place.name} for now.`);
+    say(place.on ? `${place.name} is back in the ball.` : `Skipping ${place.name} for now.`);
   }
 
   function remove(name) {
@@ -482,100 +449,150 @@
     tone.stop(start + length);
   }
 
-  /* ---------- Spinning ---------- */
+  /* ---------- Shaking ---------- */
 
-  let lastTick = 0;
-  let kick = 0;
+  const JOLT = 12; // metres per second squared, well above walking
+  let jolts = [];
+  let lastJolt = 0;
+  let lastPick = 0;
 
-  function turnTo(degrees) {
-        let crossed = false;
-    if (active.length > 1) {
-      const slice = 360 / active.length;
-      if (Math.floor(-degrees / slice) !== Math.floor(-rotation / slice)) {
-        crossed = true;
-        kick = degrees > rotation ? -22 : 22;
-        const now = performance.now();
-        if (now - lastTick > 45) {
-          beep(1150, 0.035, 0.07, 0, 'square');
-          lastTick = now;
-        }
-      }
+  // Three jolts close together make a shake. More of them keep it going.
+  function jolt() {
+    const now = performance.now();
+    if (now - lastJolt < 70) return;
+    lastJolt = now;
+    jolts = jolts.filter((time) => now - time < 1000).concat(now);
+    if (jolts.length >= 3 && !picking && now - lastPick > 1200) {
+      jolts = [];
+      pick();
     }
-    rotation = degrees;
-    if (crossed) {
-      paintPin();
-      if (spinning) hint.textContent = active[sliceAtPin()];
-    }
-    wheel.style.transform = `rotate(${degrees}deg)`;
-    pointer.style.transform = `rotate(${kick}deg)`;
-    kick *= 0.82;
   }
 
-  function animateTo(end) {
-    const start = rotation;
-    const began = performance.now();
-    return new Promise((resolve) => {
-      const frame = (now) => {
-        const t = Math.min(1, Math.max(0, (now - began) / SPIN_MS));
-        turnTo(start + (end - start) * (1 - (1 - t) ** 4));
-        if (t < 1) requestAnimationFrame(frame);
-        else resolve();
-      };
-      requestAnimationFrame(frame);
-    });
+  // 'none' means no shaking here, 'ask' means a tap may turn it on, and 'on'
+  // means it works. Some browsers offer to ask but send movement anyway, so
+  // real movement always counts as 'on'.
+  let motion = 'none';
+
+  function setMotion(state) {
+    motion = state;
+    if (!picking) hint.textContent = hintText();
   }
 
-  async function spin(direction = 1) {
-    if (spinning || active.length < 2) return;
+  function onMotion(event) {
+    const { acceleration } = event;
+    if (!acceleration || acceleration.x === null) return;
+    if (motion !== 'on') setMotion('on');
+    if (document.hidden || $('main').hidden || !start.hidden || sheet.open) return;
+    const { x, y, z } = acceleration;
+    const force = Math.hypot(x, y, z);
+    if (force > 1.5) {
+      // Slosh the liquid with the phone's own movement.
+      blobs.forEach((blob, i) => {
+        blob.vx -= x * (0.9 + i * 0.15);
+        blob.vy += y * (0.9 + i * 0.15);
+      });
+      wakeBall();
+    }
+    if (force > JOLT) jolt();
+  }
+
+  function setUpMotion() {
+    if (!window.DeviceMotionEvent || !window.isSecureContext || !matchMedia('(pointer: coarse)').matches) return;
+    motion = typeof DeviceMotionEvent.requestPermission === 'function' ? 'ask' : 'on';
+    window.addEventListener('devicemotion', onMotion);
+  }
+
+  // iPhones only allow this question straight after a tap.
+  async function askForMotion() {
+    if (motion !== 'ask') return;
+    motion = 'none';
+    try {
+      if (await DeviceMotionEvent.requestPermission() === 'granted') motion = 'on';
+    } catch { /* Tapping and dragging still work. */ }
+    try {
+      localStorage.setItem(MOTION_KEY, motion);
+    } catch { /* It will just ask again next time. */ }
+    setMotion(motion);
+  }
+
+  function saidYesToMotion() {
+    try {
+      return localStorage.getItem(MOTION_KEY) === 'on';
+    } catch {
+      return false;
+    }
+  }
+
+  function flashName(last) {
+    const others = active.filter((name) => name !== last);
+    const name = others[Math.floor(Math.random() * others.length)];
+    showOnPlate(name);
+    animate(plate, [{ transform: 'scale(0.94)' }, {}], { duration: 120 });
+    beep(260 + Math.random() * 240, 0.05, 0.09);
+    if (navigator.vibrate) navigator.vibrate(12);
+    return name;
+  }
+
+  async function pick() {
+    if (picking || active.length < 2) return;
     wakeAudio();
-    spinning = true;
+    picking = true;
     say('');
     closeResult();
-    settleWheel();
-    slices.forEach(({ group }) => group.classList.remove('dim', 'winner-slice'));
-    hint.textContent = active[sliceAtPin()];
-    hint.classList.add('live');
-    stage.classList.add('used');
+    drawBall();
+    hint.textContent = motion === 'on' ? 'Hold still when you want your answer.' : '';
     updateControls();
     stage.scrollIntoView({ block: 'nearest' });
 
-    // The winner is picked first, with equal odds. The wheel then travels to it.
+    // The winner is picked first, with equal odds. The names that flash by are for show.
     const index = Math.floor(Math.random() * active.length);
     const winner = active[index];
-    const slice = 360 / active.length;
-    const landing = (index + 0.1 + Math.random() * 0.8) * slice;
-    const forward = mod(-landing - rotation, 360);
-    const end = rotation + (direction > 0 ? 360 * 6 + forward : -360 * 6 - mod(-forward, 360));
 
-    if (reducedMotion()) turnTo(end);
-    else await animateTo(end);
+    if (!reducedMotion()) {
+      const began = performance.now();
+      let shown = '';
+      energy = 1;
+      wakeBall();
+      // Carry on for as long as someone keeps shaking, within reason.
+      for (let past = 0; past < 1300 || (performance.now() - lastJolt < 450 && past < 6000); past = performance.now() - began) {
+        shown = flashName(shown);
+        await wait(95);
+      }
+      for (const pause of [130, 180, 250, 340]) {
+        energy *= 0.45;
+        shown = flashName(shown);
+        await wait(pause);
+      }
+      energy = 0;
+    }
 
-    pointer.style.transform = '';
-    kick = 0;
-    spinning = false;
-    hint.classList.remove('live');
-    paintPin();
+    picking = false;
+    lastPick = performance.now();
+    jolts = [];
     updateControls();
-
-    slices.forEach(({ group }, position) => {
-      group.classList.toggle('dim', position !== index);
-      group.classList.toggle('winner-slice', position === index);
-    });
-    wheel.append(slices[index].group); // draw the winner over its neighbours
-    wash(colorFor(index));
+    reveal(index, winner, "You're going to");
     [523, 659, 784, 1047].forEach((note, i) => beep(note, 0.35, 0.1, i * 0.09));
     if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
     throwConfetti();
-    showTicket(winner, "You're going to");
 
-    if (reloadAfterSpin) {
-      reloadAfterSpin = false;
+    if (reloadAfterPick) {
+      reloadAfterPick = false;
       syncFromStorage();
     }
   }
 
+  // The winner's colour fills the ball, then the page.
+  function reveal(index, name, lead) {
+    showOnPlate(name);
+    animate(plate, [{ transform: 'scale(0.6)', opacity: 0.2 }, {}], { duration: 520, easing: SPRING });
+    blobs.forEach(({ node }, i) => node.classList.toggle('winning', i === index % COLORS.length));
+    wash(colorFor(index));
+    showTicket(name, lead);
+  }
+
   function showTicket(name, lead) {
     stage.classList.add('won');
+    shakeButton.textContent = 'Shake again';
     $('ticket-lead').textContent = lead;
     $('winner').replaceChildren(...name.split(' ').flatMap((word, i) => {
       const span = document.createElement('span');
@@ -604,23 +621,21 @@
 
   function veto() {
     const place = find($('winner').textContent);
-    if (spinning || !place) return;
+    if (picking || !place) return;
     place.on = false;
     save();
     render();
-    spinButton.focus({ preventScroll: true });
+    shakeButton.focus({ preventScroll: true });
     if (active.length === 1) {
-      settleWheel();
-      wash(colorFor(0));
-      showTicket(active[0], 'Last one standing');
+      reveal(0, active[0], 'Last one standing');
       $('map').focus({ preventScroll: true });
     } else {
-      spin();
+      pick();
     }
   }
 
   function throwConfetti() {
-    if (reducedMotion() ) return;
+    if (reducedMotion()) return;
     const box = stage.getBoundingClientRect();
     const layer = document.createElement('div');
     layer.className = 'confetti';
@@ -647,52 +662,65 @@
     }
   }
 
-  /* ---------- Flicking ---------- */
+  /* ---------- Holding the ball ---------- */
 
-  let drag = null;
-
-  function angleAt(event) {
-    const box = stage.getBoundingClientRect();
-    const y = event.clientY - box.top - box.height / 2;
-    const x = event.clientX - box.left - box.width / 2;
-    return (Math.atan2(y, x) * 180) / Math.PI;
-  }
+  let hold = null;
+  let dragged = false;
 
   stage.addEventListener('pointerdown', (event) => {
-    if (spinning || drag || active.length < 2 || event.button !== 0) return;
-    if (event.target.closest('button')) return;
-    wakeAudio();
-    drag = { id: event.pointerId, angle: angleAt(event), time: event.timeStamp, samples: [] };
+    if (hold || event.button !== 0) return;
+    dragged = false;
+    hold = { id: event.pointerId, x: event.clientX, y: event.clientY, turn: event.clientX, way: 0 };
     stage.setPointerCapture(event.pointerId);
     stage.classList.add('dragging');
   });
 
   stage.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const angle = angleAt(event);
-    const change = mod(angle - drag.angle + 180, 360) - 180;
-    if (!change) return;
-    drag.angle = angle;
-    drag.samples.push({ from: drag.time, time: event.timeStamp, change });
-    drag.time = event.timeStamp;
-    if (!ticket.hidden) render(); // the old result no longer matches the wheel
-    turnTo(rotation + change);
+    if (!hold || event.pointerId !== hold.id) return;
+    const x = event.clientX - hold.x;
+    const y = event.clientY - hold.y;
+    if (Math.hypot(x, y) > 8) dragged = true;
+    if (!dragged) return;
+    // The further it's pulled, the harder it resists.
+    const give = 90 / (90 + Math.hypot(x, y));
+    grab = { x: x * give, y: y * give };
+    wakeBall();
+
+    // Each change of direction counts as a jolt.
+    const moved = event.clientX - hold.turn;
+    const way = Math.sign(moved);
+    if (way === hold.way || !hold.way) {
+      if (Math.abs(moved) > 24 || way === hold.way) {
+        hold.way = way;
+        hold.turn = event.clientX;
+      }
+    } else if (Math.abs(moved) > 24) {
+      hold.way = way;
+      hold.turn = event.clientX;
+      jolt();
+    }
   });
 
-  function endDrag(event) {
-    if (!drag || event.pointerId !== drag.id) return;
-    const recent = drag.samples.filter((sample) => event.timeStamp - sample.time < 150);
-    drag = null;
+  function letGo(event) {
+    if (!hold || event.pointerId !== hold.id) return;
+    hold = null;
+    grab = null;
     stage.classList.remove('dragging');
-    pointer.style.transform = '';
-    if (event.type !== 'pointerup' || !recent.length) return;
-    const moved = recent.reduce((total, sample) => total + sample.change, 0);
-    const speed = moved / Math.max(16, event.timeStamp - recent[0].from);
-    if (Math.abs(speed) > FLICK_SPEED) spin(Math.sign(speed));
+    wakeBall();
   }
 
-  stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('pointerup', letGo);
+  stage.addEventListener('pointercancel', letGo);
+
+  async function tapToShake() {
+    wakeAudio();
+    await askForMotion();
+    pick();
+  }
+
+  stage.addEventListener('click', () => {
+    if (!dragged) tapToShake();
+  });
 
   /* ---------- Sharing ---------- */
 
@@ -1058,7 +1086,7 @@
   }
 
   function openNearby() {
-    if (spinning || sheet.open) return;
+    if (picking || sheet.open) return;
     addedNearby = 0;
     say('');
     sheet.showModal();
@@ -1095,36 +1123,20 @@
   const start = $('start');
 
   function drawStart() {
-    const treats = ['🍕', '🍜', '🍣', '🌮', '🍔', '🍛'];
-    const disc = $('start-disc');
-    COLORS.forEach(({ fill }, i) => {
-      disc.append(
-        svg('path', { d: wedge(i * 60, 60), fill }),
-        svg('text', {
-          y: -68,
-          'text-anchor': 'middle',
-          'dominant-baseline': 'central',
-          'font-size': 34,
-          transform: `rotate(${i * 60 + 30})`,
-        }, treats[i]),
-      );
-    });
-
+    makeBlobs($('start-blobs')).forEach(({ node }) => node.classList.add('on'));
     if (active.length >= 2) {
-      $('enter').textContent = 'Go to my wheel';
-      $('start-text').textContent = `Your ${active.length} places are on the wheel, ready to spin.`;
-    } else if (places.length) {
-      $('enter').textContent = 'Go to my places';
+      $('start-text').textContent = `Your ${active.length} places are in the ball, ready to shake.`;
     }
+    if (places.length) $('enter').textContent = 'Go to my places';
   }
 
-  // Shrinks the start page's wheel onto the real one.
+  // Shrinks the start page's ball onto the real one.
   async function enter(then = () => {}) {
     if (start.classList.contains('leaving') || start.hidden) return;
     start.classList.add('leaving');
     $('main').hidden = false;
     if (!reducedMotion()) {
-      const from = $('start-wheel').getBoundingClientRect();
+      const from = $('start-ball').getBoundingClientRect();
       const to = stage.getBoundingClientRect();
       const x = to.left + to.width / 2;
       const y = to.top + to.height / 2;
@@ -1133,7 +1145,7 @@
       $('main').animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 750 });
       const shift = `translate(${x - from.left - from.width / 2}px, ${y - from.top - from.height / 2}px)`;
       const small = `${shift} scale(${to.width / from.width})`;
-      await $('start-wheel').animate([
+      await $('start-ball').animate([
         { transform: 'none', opacity: 1 },
         { transform: small, opacity: 1, offset: 0.8 },
         { transform: small, opacity: 0 },
@@ -1143,9 +1155,14 @@
     then();
   }
 
+  // Someone who has already said yes to shaking shouldn't need another tap.
+  start.addEventListener('click', () => {
+    if (saidYesToMotion()) askForMotion();
+  });
+
   $('enter').addEventListener('click', () => enter(() => {
     if (active.length >= 2) {
-      spinButton.focus({ preventScroll: true });
+      shakeButton.focus({ preventScroll: true });
     } else {
       nameInput.focus({ preventScroll: true });
       nameInput.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -1166,14 +1183,14 @@
 
   $('add-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    if (spinning) return;
+    if (picking) return;
     const name = clean(nameInput.value);
     if (!name) {
       say('Type a name first.');
-      shake(nameInput);
+      wobble(nameInput);
     } else if (find(name)) {
       say(`${find(name).name} is already on your list.`);
-      shake(nameInput);
+      wobble(nameInput);
       animate(rows.get(find(name).name).item, [{ background: 'rgb(255 210 87 / 0.35)' }, {}], { duration: 1200 });
     } else {
       addNames([name]);
@@ -1190,7 +1207,7 @@
       save();
       render();
       say('Your list is back.');
-      spinButton.focus({ preventScroll: true });
+      shakeButton.focus({ preventScroll: true });
       return;
     }
     const { place, index } = removed;
@@ -1205,7 +1222,7 @@
   $('examples').addEventListener('click', () => {
     addNames(EXAMPLES);
     say("Added some examples. Remove any you don't want.");
-    spinButton.focus({ preventScroll: true });
+    shakeButton.focus({ preventScroll: true });
   });
 
   $('reset').addEventListener('click', () => {
@@ -1222,15 +1239,15 @@
     places.forEach((place) => { place.on = true; });
     save();
     render();
-    say('Everything is back on the wheel.');
-    spinButton.focus({ preventScroll: true });
+    say('Everything is back in the ball.');
+    shakeButton.focus({ preventScroll: true });
   });
 
   $('shared-add').addEventListener('click', () => {
     const count = addNames(sharedNames).length;
     clearSharedLink();
     say(`Added ${count} ${count === 1 ? 'place' : 'places'}.`);
-    spinButton.focus({ preventScroll: true });
+    shakeButton.focus({ preventScroll: true });
   });
 
   $('shared-dismiss').addEventListener('click', () => {
@@ -1255,12 +1272,12 @@
 
   $('share').addEventListener('click', share);
   $('veto').addEventListener('click', veto);
-  spinButton.addEventListener('click', () => spin());
+  shakeButton.addEventListener('click', tapToShake);
   window.addEventListener('hashchange', readSharedLink);
 
   function syncFromStorage() {
     places = load();
-    // Leave a result on screen if the names on the wheel haven't changed.
+    // Leave a result on screen if the names in the ball haven't changed.
     const names = places.filter((place) => place.on).map((place) => place.name);
     if (names.join('\n') !== active.join('\n') || ticket.hidden) render();
     else drawList();
@@ -1270,11 +1287,11 @@
   // Keep other open tabs in step, so one can't overwrite the other's changes.
   window.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY && event.key !== null) return;
-    if (spinning) reloadAfterSpin = true;
+    if (picking) reloadAfterPick = true;
     else syncFromStorage();
   });
 
-  drawGhost();
+  setUpMotion();
   render();
   showSound();
   say('');

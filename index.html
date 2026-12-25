@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Add your places, or find food nearby. Spin the wheel, go eat.">
+  <meta name="description" content="Add your places, or find food nearby. Shake your phone, go eat.">
   <meta name="apple-mobile-web-app-title" content="Where to eat">
   <title>Where to eat?</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>">
@@ -15,16 +15,16 @@
   <div id="wash" class="wash" aria-hidden="true"></div>
 
   <section id="start" class="start" aria-labelledby="start-title">
-    <div id="start-wheel" class="start-wheel" aria-hidden="true">
-      <svg id="start-disc" viewBox="-120 -120 240 240"></svg>
-      <div class="sheen"></div>
-      <div class="start-hub glass"></div>
+    <div id="start-ball" class="start-ball ball" aria-hidden="true">
+      <div id="start-blobs" class="blobs"></div>
+      <div class="treats"><i>🍕</i><i>🍜</i><i>🍣</i><i>🌮</i><i>🍔</i><i>🍛</i></div>
+      <div class="shine"></div>
     </div>
     <div id="start-copy" class="start-copy">
       <div>
-        <h1 id="start-title">Hungry?<br>Spin for it.</h1>
-        <p id="start-text">Put your places on the wheel and let it pick where you eat.</p>
-        <noscript><p>This page needs JavaScript to spin the wheel.</p></noscript>
+        <h1 id="start-title">Hungry?<br>Shake for it.</h1>
+        <p id="start-text">Fill the ball with places and let it pick where you eat.</p>
+        <noscript><p>This page needs JavaScript.</p></noscript>
       </div>
       <div class="start-actions">
         <button id="enter" class="primary" type="button">Add my places</button>
@@ -43,15 +43,15 @@
         </div>
       </header>
 
-      <div id="stage" class="stage">
-        <svg id="ghost" viewBox="-120 -120 240 240" aria-hidden="true"></svg>
-        <svg id="wheel" viewBox="-120 -120 240 240" aria-hidden="true"></svg>
-        <div class="sheen" aria-hidden="true"></div>
-        <svg id="pointer" class="pointer" viewBox="0 0 40 54" aria-hidden="true">
-          <path d="M20 53C16 42 2 34 2 19a18 18 0 0 1 36 0c0 15-14 23-18 34Z"/>
-          <circle id="pin-dot" cx="20" cy="19" r="9"/>
-        </svg>
-        <button id="spin" class="spin glass" type="button">Spin</button>
+      <div id="stage" class="stage" aria-hidden="true">
+        <div id="ball" class="ball">
+          <div id="blobs" class="blobs"></div>
+          <div class="shine"></div>
+          <div id="plate" class="plate glass">
+            <span id="plate-treat"></span>
+            <span id="plate-name"></span>
+          </div>
+        </div>
       </div>
 
       <p id="hint" class="hint"></p>
@@ -68,6 +68,7 @@
           </div>
         </div>
       </div>
+      <button id="shake" class="shake primary" type="button">Shake for me</button>
     </section>
 
     <section class="board glass" aria-labelledby="places-title">
