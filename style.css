@@ -566,6 +566,7 @@ body:has(.sheet[open]) { overflow: hidden; }
 }
 
 #near-search { width: 100%; }
+#add-all { width: 100%; margin-bottom: 0.6rem; }
 
 .foods { display: flex; gap: 0.4rem; margin: 0 -1rem 0.6rem; padding: 4px 1rem; overflow-x: auto; scrollbar-width: none; }
 .foods::-webkit-scrollbar { display: none; }

@@ -898,9 +898,39 @@
     drawFoundList();
   }
 
+  const shownSpots = () => found.filter((spot) => !food || spot.food === food);
+
+  function addSpot({ metres, ...place }) {
+    places.push({ ...place, on: true });
+    addedNearby += 1;
+  }
+
+  // Covers only what the food filter is showing.
+  function drawAddAll() {
+    const shown = shownSpots();
+    const left = shown.filter((spot) => !find(spot.name)).length;
+    const button = $('add-all');
+    button.hidden = shown.length < 2;
+    button.disabled = left === 0;
+    if (!left) button.textContent = 'All added';
+    else button.textContent = left === shown.length ? `Add all ${left}` : `Add the other ${left}`;
+  }
+
+  function addAll() {
+    const fresh = shownSpots().filter((spot) => !find(spot.name));
+    if (!fresh.length) return;
+    fresh.forEach(addSpot);
+    if (navigator.vibrate) navigator.vibrate(12);
+    save();
+    render();
+    // Tick the rows in place, so they don't all fly in again.
+    $('near-list').querySelectorAll('button').forEach((button) => button.setAttribute('aria-pressed', true));
+    drawAddAll();
+  }
+
   function drawFoundList() {
-    $('near-list').replaceChildren(...found
-      .filter((spot) => !food || spot.food === food)
+    drawAddAll();
+    $('near-list').replaceChildren(...shownSpots()
       .map((spot, index) => {
         const item = document.createElement('li');
         const button = document.createElement('button');
@@ -921,14 +951,13 @@
             places.splice(places.indexOf(had), 1);
             addedNearby -= 1;
           } else {
-            const { metres, ...place } = spot;
-            places.push({ ...place, on: true });
-            addedNearby += 1;
+            addSpot(spot);
             if (navigator.vibrate) navigator.vibrate(12);
           }
           button.setAttribute('aria-pressed', !had);
           save();
           render();
+          drawAddAll();
         });
         item.append(button);
         return item;
@@ -963,6 +992,7 @@
   $('sheet-close').addEventListener('click', () => sheet.close());
   $('nearby').addEventListener('click', openNearby);
   $('near-search').addEventListener('click', searchNearby);
+  $('add-all').addEventListener('click', addAll);
   $('radius').addEventListener('change', () => {
     // Once someone has agreed to a search, a new distance searches again.
     if (searchId > 0) searchNearby();
