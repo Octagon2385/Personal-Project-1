@@ -2,16 +2,30 @@
 
 ## Goal
 
-What this project is for and who will use it.
+"Where to eat?" is a web app that picks a place to eat for people who can't decide. You fill a glass ball with places, shake it, and it chooses one. It is designed for phones first.
 
 ## Stack
 
-Languages, frameworks and services.
+- HTML, CSS and JavaScript with no framework, dependencies or build step.
+- Browser features: device motion, geolocation, Web Audio, vibration, Web Share and clipboard.
+- Nearby food comes from OpenStreetMap data through two Overpass servers, with Photon as the fallback.
+- Hosting: built to be served from the repo root by GitHub Pages.
 
 ## Current status
 
-What works, what is in progress and what comes next.
+In the code:
+
+- Add, skip, remove, undo and reset places.
+- Pick by shaking the phone, tapping or dragging the ball, or pressing the button, then veto the result if you like.
+- Search for food within 300 m, 500 m or 1 km, filter by type, and add one or all.
+- Share a list by link. The names travel after the `#`.
+- Open the winner in Google Maps.
+
+No automated tests. `README.md` still has placeholder text for setup and running. Next steps are not decided.
 
 ## Constraints
 
-Deadlines, limits and things to avoid.
+- The places list lasts through a page refresh only. Closing and reopening the site starts empty, on purpose.
+- The sound and motion choices are kept between visits.
+- Location is rounded to about 100 m before it is sent, and the app doesn't save it.
+- The map servers are shared public services that can be slow or refuse requests.

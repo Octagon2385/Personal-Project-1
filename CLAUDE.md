@@ -5,9 +5,27 @@
 
 ## Commands
 
-- Install:
-- Run:
-- Test:
+- Install: nothing to install. There is no build step and no dependencies.
+- Run: `python -m http.server 8000`, then open <http://localhost:8000>.
+- Test: there are no automated tests. Check changes by hand in a browser, at a narrow phone width, in light and dark mode, and with reduced motion on. Shaking needs a real phone over HTTPS.
+
+## Code layout
+
+- `index.html`: all the markup (start page, ball, list, "Food near you" dialog).
+- `style.css`: all the styles.
+- `app.js`: all the behaviour, in one strict-mode IIFE split by section comments.
+
+## Conventions
+
+- Plain HTML, CSS and JavaScript. Don't add a framework, library or build step without asking.
+- The site is served from the repo root for GitHub Pages, so keep `index.html` there and use relative paths.
+- Storage keys start with `where-to-eat-spinner:`. Keep the prefix: github.io shares storage between a user's project sites, and renaming a key loses saved settings.
+- Put place names on the page with `textContent`, never `innerHTML`. They come from users, shared links and map servers.
+- Guard storage calls with `try`/`catch`, since browsers can block storage.
+- Skip animations when the user prefers reduced motion.
+- The winner is picked at random with equal odds before the animation starts. Keep it that way.
+- The map servers are free public ones. Keep the back-off, time limits and result caching.
+- If you change what location data is sent or saved, update the fine print in `index.html`.
 
 ## Rules
 
