@@ -367,7 +367,8 @@ button:not(:disabled):active::before, .button:active::before { opacity: 1; trans
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding: 0 0 0 0.35rem; }
 #count { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 
-form { margin: 0.9rem 0 1rem; }
+form { margin: 0.9rem 0 0.6rem; }
+#nearby { margin-bottom: 1rem; }
 form label { display: block; margin: 0 0.35rem 0.35rem; color: var(--muted); font-size: 0.94rem; }
 
 .field {
@@ -610,7 +611,6 @@ body:has(.sheet[open]) { overflow: hidden; }
 .start-actions { display: grid; gap: 0.6rem; }
 .start button { min-height: 58px; font-size: 1.1rem; }
 .start .glass { color: var(--ink); }
-#enter-nearby { background: linear-gradient(160deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.52)); color: #0c1b2e; }
 
 .start-ball {
   --size: clamp(23rem, 104vw, 34rem);

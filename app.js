@@ -1111,6 +1111,7 @@
     if (!inside) sheet.close();
   });
   $('sheet-close').addEventListener('click', () => sheet.close());
+  $('nearby').addEventListener('click', openNearby);
   $('near-search').addEventListener('click', searchNearby);
   $('add-all').addEventListener('click', addAll);
   $('radius').addEventListener('change', () => {
@@ -1168,7 +1169,6 @@
       nameInput.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
   }));
-  $('enter-nearby').addEventListener('click', () => enter(openNearby));
 
   /* ---------- Events ---------- */
 
