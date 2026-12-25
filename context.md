@@ -9,7 +9,7 @@
 - HTML, CSS and JavaScript with no framework, dependencies or build step.
 - Browser features: device motion, geolocation, Web Audio, vibration, Web Share and clipboard.
 - Nearby food comes from OpenStreetMap data through two Overpass servers, with Photon as the fallback.
-- Hosting: built to be served from the repo root by GitHub Pages.
+- Hosting: GitHub Pages, from the repo root, at <https://octagon2385.github.io/Personal-Project-1/>.
 
 ## Current status
 
@@ -21,7 +21,7 @@ In the code:
 - Share a list by link. The names travel after the `#`.
 - Open the winner in Google Maps.
 
-No automated tests. `README.md` still has placeholder text for setup and running. Next steps are not decided.
+No automated tests. Next steps are not decided.
 
 ## Constraints
 
