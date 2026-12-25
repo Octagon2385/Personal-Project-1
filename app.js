@@ -3,7 +3,7 @@
 
   // github.io shares browser storage between all of a user's project sites,
   // so the keys need to be specific to this app. They keep the app's first name,
-  // from when it had a wheel, so that saved lists carry on working.
+  // from when it had a wheel, so that saved settings carry on working.
   const STORAGE_KEY = 'where-to-eat-spinner:places';
   const SOUND_KEY = 'where-to-eat-spinner:sound';
   const MOTION_KEY = 'where-to-eat-spinner:motion';
@@ -35,7 +35,6 @@
   let places = load(); // [{ name, on, food?, lat?, lon? }]
   let active = []; // names currently in the ball
   let picking = false;
-  let reloadAfterPick = false;
   let removed = null;
   let sharedNames = [];
   let soundOn = readSound();
@@ -55,10 +54,15 @@
     return places.find((place) => place.name.toLowerCase() === key);
   }
 
+  // The list lasts for one session: it survives a refresh, but opening the app
+  // again starts empty.
   function load() {
+    try {
+      localStorage.removeItem(STORAGE_KEY); // older versions kept the list for good
+    } catch { /* Nothing to clear. */ }
     let saved;
     try {
-      saved = localStorage.getItem(STORAGE_KEY);
+      saved = sessionStorage.getItem(STORAGE_KEY);
     } catch {
       canSave = false;
       return [];
@@ -82,7 +86,7 @@
 
   function save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(places));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(places));
       canSave = true;
     } catch {
       canSave = false;
@@ -114,7 +118,7 @@
   function say(text, undoable = false) {
     message.textContent = canSave
       ? text
-      : `${text} This browser is blocking storage, so your list won't be saved.`.trim();
+      : `${text} This browser is blocking storage, so your list will be lost if you refresh.`.trim();
     if (!undoable) removed = null;
     undoButton.hidden = !undoable;
     $('toast').classList.toggle('shown', Boolean(message.textContent));
@@ -574,11 +578,6 @@
     [523, 659, 784, 1047].forEach((note, i) => beep(note, 0.35, 0.1, i * 0.09));
     if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
     throwConfetti();
-
-    if (reloadAfterPick) {
-      reloadAfterPick = false;
-      syncFromStorage();
-    }
   }
 
   // The winner's colour fills the ball, then the page.
@@ -1128,7 +1127,6 @@
     if (active.length >= 2) {
       $('start-text').textContent = `Your ${active.length} places are in the ball, ready to shake.`;
     }
-    if (places.length) $('enter').textContent = 'Go to my places';
   }
 
   // Shrinks the start page's ball onto the real one.
@@ -1274,22 +1272,6 @@
   $('veto').addEventListener('click', veto);
   shakeButton.addEventListener('click', tapToShake);
   window.addEventListener('hashchange', readSharedLink);
-
-  function syncFromStorage() {
-    places = load();
-    // Leave a result on screen if the names in the ball haven't changed.
-    const names = places.filter((place) => place.on).map((place) => place.name);
-    if (names.join('\n') !== active.join('\n') || ticket.hidden) render();
-    else drawList();
-    say('');
-  }
-
-  // Keep other open tabs in step, so one can't overwrite the other's changes.
-  window.addEventListener('storage', (event) => {
-    if (event.key !== STORAGE_KEY && event.key !== null) return;
-    if (picking) reloadAfterPick = true;
-    else syncFromStorage();
-  });
 
   setUpMotion();
   render();
