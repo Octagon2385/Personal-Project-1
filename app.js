@@ -6,6 +6,7 @@
   // from when it had a wheel, so that saved settings carry on working.
   const STORAGE_KEY = 'where-to-eat-spinner:places';
   const SOUND_KEY = 'where-to-eat-spinner:sound';
+  const LEFT_KEY = 'where-to-eat-spinner:left';
   const MOTION_KEY = 'where-to-eat-spinner:motion';
   const MAX_LENGTH = 60;
   const MAX_SHARED = 100;
@@ -54,14 +55,28 @@
     return places.find((place) => place.name.toLowerCase() === key);
   }
 
-  // The list lasts for one session: it survives a refresh, but opening the app
-  // again starts empty.
+  // Closing the site and opening it again starts empty; only a refresh keeps the
+  // list. Phones can bring a closed tab back with its storage intact, so also
+  // check that the page was left just a moment ago.
+  function isRefresh() {
+    const [visit] = performance.getEntriesByType('navigation');
+    const away = Date.now() - Number(sessionStorage.getItem(LEFT_KEY));
+    return Boolean(visit) && visit.type === 'reload' && away < 10000;
+  }
+
+  function noteLeaving() {
+    try {
+      sessionStorage.setItem(LEFT_KEY, Date.now());
+    } catch { /* The list isn't being kept either. */ }
+  }
+
   function load() {
     try {
       localStorage.removeItem(STORAGE_KEY); // older versions kept the list for good
     } catch { /* Nothing to clear. */ }
     let saved;
     try {
+      if (!isRefresh()) sessionStorage.removeItem(STORAGE_KEY);
       saved = sessionStorage.getItem(STORAGE_KEY);
     } catch {
       canSave = false;
@@ -1266,6 +1281,11 @@
     } catch { /* The choice still holds until the page closes. */ }
     showSound();
     wakeAudio();
+  });
+
+  window.addEventListener('pagehide', noteLeaving);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) noteLeaving();
   });
 
   $('share').addEventListener('click', share);
