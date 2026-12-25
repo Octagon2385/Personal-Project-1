@@ -419,6 +419,7 @@
     $('examples').hidden = places.length > 0;
     $('all-on').hidden = places.length === active.length;
     $('share').hidden = places.length === 0;
+    $('reset').hidden = places.length === 0;
     updateControls();
   }
 
@@ -1082,7 +1083,6 @@
     if (!inside) sheet.close();
   });
   $('sheet-close').addEventListener('click', () => sheet.close());
-  $('nearby').addEventListener('click', openNearby);
   $('near-search').addEventListener('click', searchNearby);
   $('add-all').addEventListener('click', addAll);
   $('radius').addEventListener('change', () => {
@@ -1185,6 +1185,14 @@
 
   undoButton.addEventListener('click', () => {
     if (!removed) return;
+    if (removed.all) {
+      places = removed.all;
+      save();
+      render();
+      say('Your list is back.');
+      spinButton.focus({ preventScroll: true });
+      return;
+    }
     const { place, index } = removed;
     if (!find(place.name)) places.splice(index, 0, place);
     save();
@@ -1198,6 +1206,16 @@
     addNames(EXAMPLES);
     say("Added some examples. Remove any you don't want.");
     spinButton.focus({ preventScroll: true });
+  });
+
+  $('reset').addEventListener('click', () => {
+    const all = places;
+    places = [];
+    save();
+    render();
+    removed = { all };
+    say(all.length === 1 ? `Removed ${all[0].name}.` : `Removed all ${all.length} places.`, true);
+    undoButton.focus({ preventScroll: true });
   });
 
   $('all-on').addEventListener('click', () => {

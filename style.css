@@ -2,6 +2,7 @@
   color-scheme: light dark;
   --ink: #0c1b2e;
   --muted: #43566d;
+  --danger: #b3161f;
   --accent: #0a62e0;
   --on-accent: #ffffff;
   --tint: rgb(10 98 224 / 0.12);
@@ -35,6 +36,7 @@
   :root {
     --ink: #f3f7fc;
     --muted: #afbfd2;
+    --danger: #ff9a9a;
     --accent: #2f7cf6;
     --tint: rgb(110 170 255 / 0.18);
     --tint-ink: #a9ccff;
@@ -372,11 +374,10 @@ button:not(:disabled):active::before, .button:active::before { opacity: 1; trans
 /* List */
 .board { min-width: 0; padding: 1.25rem 1rem 1rem; border-radius: 34px; }
 .board > button { width: 100%; }
-.board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0 0.35rem; }
-#count { color: var(--muted); font-size: 0.94rem; font-variant-numeric: tabular-nums; }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0 0.35rem; }
+#count { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 
-form { margin: 0.9rem 0 0.6rem; }
-#nearby { margin-bottom: 1rem; }
+form { margin: 0.9rem 0 1rem; }
 form label { display: block; margin: 0 0.35rem 0.35rem; color: var(--muted); font-size: 0.94rem; }
 
 .field {
@@ -494,6 +495,7 @@ form label { display: block; margin: 0 0.35rem 0.35rem; color: var(--muted); fon
 #list label:active input:checked:not(:disabled)::before { transform: translateX(19px) scale(1.22, 1.4); }
 #list button { flex: none; width: 50px; padding: 0; background: none; color: var(--muted); }
 #all-on { margin-top: 0.75rem; }
+#reset { min-height: 44px; margin: -0.6rem 0; padding: 0 0.95rem; background: var(--cell); color: var(--danger); font-size: 0.94rem; }
 
 /* Clips the pieces so they can't widen the page on phones. */
 .confetti { position: fixed; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
