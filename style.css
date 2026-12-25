@@ -374,7 +374,7 @@ button:not(:disabled):active::before, .button:active::before { opacity: 1; trans
 /* List */
 .board { min-width: 0; padding: 1.25rem 1rem 1rem; border-radius: 34px; }
 .board > button { width: 100%; }
-.board-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0 0.35rem; }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding: 0 0 0 0.35rem; }
 #count { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 
 form { margin: 0.9rem 0 1rem; }
@@ -495,7 +495,7 @@ form label { display: block; margin: 0 0.35rem 0.35rem; color: var(--muted); fon
 #list label:active input:checked:not(:disabled)::before { transform: translateX(19px) scale(1.22, 1.4); }
 #list button { flex: none; width: 50px; padding: 0; background: none; color: var(--muted); }
 #all-on { margin-top: 0.75rem; }
-#reset { min-height: 44px; margin: -0.6rem 0; padding: 0 0.95rem; background: var(--cell); color: var(--danger); font-size: 0.94rem; }
+#reset { min-height: 44px; margin: -0.6rem 0; padding: 0 0.8rem; background: var(--cell); color: var(--danger); font-size: 0.94rem; }
 
 /* Clips the pieces so they can't widen the page on phones. */
 .confetti { position: fixed; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }

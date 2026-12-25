@@ -409,7 +409,7 @@
     drawList();
     closeResult();
     hint.textContent = hintText();
-    const count = places.length ? `${active.length} of ${places.length} in play` : '';
+    const count = places.length ? `${active.length} of ${places.length} on` : '';
     if ($('count').textContent !== count) {
       $('count').textContent = count;
       animate($('count'), [{ transform: 'translateY(-5px)', opacity: 0.3 }, {}], {
