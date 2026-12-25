@@ -754,11 +754,17 @@
 
   /* ---------- Food nearby ---------- */
 
-  // Public OpenStreetMap search servers. The second is only tried if the first fails.
-  const SEARCH_SERVERS = [
-    'https://overpass-api.de/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter',
+  // Free OpenStreetMap search servers, in order. The next one starts if the
+  // last has refused, or hasn't answered within HEAD_START.
+  const SERVERS = [
+    { name: 'overpass-api.de', search: (...args) => askOverpass('https://overpass-api.de/api/interpreter', ...args) },
+    { name: 'private.coffee', search: (...args) => askOverpass('https://overpass.private.coffee/api/interpreter', ...args) },
+    { name: 'photon', search: askPhoton },
   ];
+  const HEAD_START = 5000;
+  const GIVE_UP = 20000;
+  const REST = 60000; // leave a server alone this long after it says "too many requests"
+  const KEEP = 10 * 60000; // reuse a result for this long
   const MAX_FOUND = 40;
   const KINDS = {
     restaurant: 'Restaurant',
@@ -796,38 +802,124 @@
     return Math.hypot(x, y) * 6371000;
   }
 
-  async function searchServers(here, radius) {
-    // Search a little wide to allow for the rounding, then trim by real distance.
-    const at = `${here.lat.toFixed(3)},${here.lon.toFixed(3)}`;
-    const query = `[out:json][timeout:12];nwr(around:${radius + 80},${at})`
-      + `["amenity"~"^(${Object.keys(KINDS).join('|')})$"]["name"];out tags center 400;`;
-    for (const server of SEARCH_SERVERS) {
-      const stop = new AbortController();
-      const timer = setTimeout(() => stop.abort(), 15000);
-      try {
-        const response = await fetch(server, {
-          method: 'POST',
-          body: new URLSearchParams({ data: query }),
-          signal: stop.signal,
-        });
-        if (!response.ok) continue;
-        const data = await response.json();
-        // An overloaded server can answer "OK" with a remark and no results.
-        if (Array.isArray(data.elements) && !(data.remark && !data.elements.length)) return data.elements;
-      } catch {
-        // Try the next server.
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    throw new Error("The map search isn't answering. Wait a moment, then try again.");
+  async function getJson(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw Object.assign(new Error(`error ${response.status}`), { status: response.status });
+    return response.json();
   }
 
-  function readFound(elements, here, radius) {
+  // Both searches return { spots, complete }. Each looks a little wide to allow
+  // for the rounded location; readFound trims by real distance.
+  async function askOverpass(url, lat, lon, radius, signal) {
+    const most = 1000;
+    const query = `[out:json][timeout:12];nwr(around:${radius + 80},${lat},${lon})`
+      + `["amenity"~"^(${Object.keys(KINDS).join('|')})$"]["name"];out center ${most};`;
+    const data = await getJson(url, {
+      method: 'POST',
+      body: new URLSearchParams({ data: query }),
+      signal,
+    });
+    // An overloaded server can answer "OK" with a remark and no results.
+    if (!Array.isArray(data.elements) || (data.remark && !data.elements.length)) throw new Error('overloaded');
+    return {
+      spots: data.elements.map((element) => ({
+        lat: (element.center || element).lat,
+        lon: (element.center || element).lon,
+        tags: element.tags || {},
+      })),
+      complete: data.elements.length < most,
+    };
+  }
+
+  async function askPhoton(lat, lon, radius, signal) {
+    const most = 50;
+    const query = new URLSearchParams({ lat, lon, radius: (radius + 80) / 1000, limit: most });
+    Object.keys(KINDS).forEach((kind) => query.append('osm_tag', `amenity:${kind}`));
+    const data = await getJson(`https://photon.komoot.io/reverse?${query}`, { signal });
+    if (!Array.isArray(data.features)) throw new Error('unreadable');
+    return {
+      spots: data.features.map(({ geometry, properties }) => ({
+        lat: geometry.coordinates[1],
+        lon: geometry.coordinates[0],
+        tags: { name: properties.name, amenity: properties.osm_value },
+      })),
+      complete: data.features.length < most,
+    };
+  }
+
+  // Resolves with the first good answer. If none comes, rejects with the reasons.
+  function askServers(here, radius) {
+    const lat = here.lat.toFixed(3);
+    const lon = here.lon.toFixed(3);
+    const stop = new AbortController();
+    const reasons = [];
+    return new Promise((resolve, reject) => {
+      let next = 0;
+      let running = 0;
+      let headStart = 0;
+      const finish = (settle, value) => {
+        clearTimeout(headStart);
+        clearTimeout(limit);
+        settle(value);
+        stop.abort();
+      };
+      const fail = () => finish(reject, new Error(
+        `The map search isn't answering. Wait a minute, then try again. (${reasons.join(', ')})`,
+      ));
+      const limit = setTimeout(() => {
+        reasons.push('too slow');
+        fail();
+      }, GIVE_UP);
+      const startNext = () => {
+        clearTimeout(headStart);
+        while (next < SERVERS.length && SERVERS[next].restUntil > Date.now()) {
+          reasons.push(`${SERVERS[next].name}: resting`);
+          next += 1;
+        }
+        if (next === SERVERS.length) {
+          if (!running) fail();
+          return;
+        }
+        const server = SERVERS[next];
+        next += 1;
+        running += 1;
+        headStart = setTimeout(startNext, HEAD_START);
+        server.search(lat, lon, radius, stop.signal).then(
+          (answer) => finish(resolve, answer),
+          (error) => {
+            if (stop.signal.aborted) return;
+            running -= 1;
+            if ([403, 406, 429].includes(error.status)) server.restUntil = Date.now() + REST;
+            reasons.push(`${server.name}: ${error instanceof TypeError ? 'no connection' : error.message}`);
+            startNext();
+          },
+        );
+      };
+      startNext();
+    });
+  }
+
+  let lastAnswer = null; // kept in memory only, never saved
+
+  // A wider search already covers a narrower one from the same spot.
+  function recentAnswer(here, radius) {
+    const last = lastAnswer;
+    if (!last || Date.now() - last.time > KEEP || metresBetween(here, last.here) > 60) return null;
+    return radius === last.radius || (radius < last.radius && last.complete) ? last.spots : null;
+  }
+
+  async function searchServers(here, radius) {
+    const recent = recentAnswer(here, radius);
+    if (recent) return recent;
+    const answer = await askServers(here, radius);
+    lastAnswer = { ...answer, here, radius, time: Date.now() };
+    return answer.spots;
+  }
+
+  function readFound(spots, here, radius) {
     const byName = new Map();
-    for (const element of elements) {
-      const spot = element.center || element;
-      const tags = element.tags || {};
+    for (const spot of spots) {
+      const { tags } = spot;
       const name = clean(tags.name || '');
       if (!name || !Number.isFinite(spot.lat) || !Number.isFinite(spot.lon)) continue;
       const metres = metresBetween(here, spot);
@@ -861,9 +953,9 @@
       const here = await locate();
       if (id !== searchId) return;
       $('near-status').textContent = `Looking for food within ${near}…`;
-      const elements = await searchServers(here, radius);
+      const spots = await searchServers(here, radius);
       if (id !== searchId) return;
-      found = readFound(elements, here, radius);
+      found = readFound(spots, here, radius);
       text = found.length
         ? `${found.length}${found.length === MAX_FOUND ? ' closest' : ''} ${found.length === 1 ? 'place' : 'places'} within ${near}. Tap to add.`
         : `No food on the map within ${near}. Try going further.`;
