@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Where to eat?",
+  "short_name": "Where to eat",
+  "description": "Add your places, or find food nearby. Shake your phone, go eat.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#cfe2f5",
+  "theme_color": "#cfe2f5",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

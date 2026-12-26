@@ -14,6 +14,7 @@
 - `index.html`: all the markup (start page, ball, list, "Food near you" dialog).
 - `style.css`: all the styles.
 - `app.js`: all the behaviour, in one strict-mode IIFE split by section comments.
+- `icons/` and `manifest.webmanifest`: the tab and Home Screen icons.
 
 ## Conventions
 

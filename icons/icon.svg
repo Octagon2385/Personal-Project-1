@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="112 112 288 304"><defs><linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5a60"/><stop offset="1" stop-color="#c41f35"/></linearGradient></defs>
+  <g stroke-linecap="round" fill="none">
+    <path d="M214 206 372 128M222 226 384 166" stroke="#7a3b16" stroke-width="13"/>
+    <path d="M214 203 372 125M222 223 384 163" stroke="#c9763a" stroke-width="5"/>
+    <g stroke="#e59a12" stroke-width="13"><path d="M246 192V280M270 180V280M294 170V280"/></g>
+    <g stroke="#ffd84a" stroke-width="8"><path d="M246 192V280M270 180V280M294 170V280"/></g>
+  </g>
+  <ellipse cx="256" cy="272" rx="118" ry="24" fill="#a81a26"/>
+  <ellipse cx="256" cy="275" rx="104" ry="17" fill="#ffab2e"/>
+  <g stroke="#ffd84a" stroke-width="8" fill="none" stroke-linecap="round"><path d="M172 276q22-12 44 0t44 0 44 0 36-2M246 230V272M270 230V274M294 230V272"/></g>
+  <circle cx="206" cy="271" r="11" fill="#8be0ae"/><circle cx="318" cy="277" r="9" fill="#0b8587"/>
+  <path d="M138 273C140 336 176 374 216 384v12q0 8 8 8h64q8 0 8-8v-12c40-10 76-48 78-111-14 25-222 25-236 0Z" fill="url(#red)"/>
+  <path d="M160 312c10 28 28 46 48 56" stroke="#fff" stroke-opacity=".55" stroke-width="10" stroke-linecap="round" fill="none"/>
+</svg>
