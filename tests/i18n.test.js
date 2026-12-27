@@ -1,0 +1,40 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { STRINGS, pickLang, translate, foodLabel } = require('../i18n.js');
+
+test('pickLang prefers a saved choice', () => {
+  assert.equal(pickLang('en', ['ms-MY']), 'en');
+  assert.equal(pickLang('ms', ['en-US']), 'ms');
+});
+
+test('pickLang follows the first browser language', () => {
+  assert.equal(pickLang(null, ['ms-MY', 'en']), 'ms');
+  assert.equal(pickLang(null, ['en-GB', 'ms']), 'en');
+  assert.equal(pickLang('fr', ['ms']), 'ms');
+  assert.equal(pickLang(null, []), 'en');
+});
+
+test('both languages have the same keys', () => {
+  assert.deepEqual(Object.keys(STRINGS.ms).sort(), Object.keys(STRINGS.en).sort());
+});
+
+test('counts and names are filled in', () => {
+  assert.equal(translate('en', 'addedCount', { count: 1 }), 'Added 1 place.');
+  assert.equal(translate('en', 'addedCount', { count: 2 }), 'Added 2 places.');
+  assert.match(translate('ms', 'added', { name: 'Kopitiam' }), /Kopitiam/);
+});
+
+test('search failures list their reasons', () => {
+  const text = translate('en', 'mapDown', {
+    reasons: [{ server: 'photon', key: 'httpError', status: 500 }, { key: 'tooSlow' }],
+  });
+  assert.match(text, /\(photon: error 500, too slow\)/);
+});
+
+test('food labels', () => {
+  assert.equal(foodLabel('ms', 'Chinese'), 'Cina');
+  assert.equal(foodLabel('en', 'Chinese'), 'Chinese');
+  assert.equal(foodLabel('ms', 'Peruvian'), 'Peruvian');
+});
