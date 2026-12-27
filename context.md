@@ -18,11 +18,12 @@ In the code:
 - English and Malay, with an EN/BM switch. The first visit follows the browser language.
 - Add, skip, remove, undo and reset places.
 - Pick by shaking the phone, tapping or dragging the ball, or pressing the button, then veto the result if you like.
-- Search for food within 300 m, 500 m or 1 km, filter by type, and add one or all.
+- Search for food within 300 m, 500 m, 1 km or 1.5 km, filter by type, and add one or all. Places listed as closed are left out; places without listed hours stay.
 - Share a list by link. The names travel after the `#`.
 - Open the winner in Google Maps.
+- Go back to the start page from the header, keeping the list.
 
-The only automated tests cover the wording. Next steps are not decided.
+The only automated tests cover the wording and the opening hours reader. Next steps are not decided.
 
 ## Constraints
 

@@ -47,6 +47,7 @@
             <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
             <button type="button" data-lang="ms" lang="ms" aria-pressed="false">BM</button>
           </div>
+          <button id="home" type="button" aria-label="Back to start" data-i18n-label="backToStart"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v10h12V10"/></svg></button>
           <button id="sound" type="button" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4Z"/><path class="wave" d="M16 9.5a4 4 0 0 1 0 5"/><path class="wave" d="M18.5 7a8 8 0 0 1 0 10"/><path class="mute" d="m16.5 9.5 5 5m0-5-5 5"/></svg><span id="sound-label" class="sr-only">Sound on</span></button>
           <button id="share" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M12 15V4M8 8l4-4 4 4"/><path class="tray" d="M5 12v8h14v-8"/><path class="tick" pathLength="1" d="m5 13 5 5L20 7"/></svg><span id="share-label" class="sr-only">Share list</span></button>
         </div>
@@ -126,6 +127,7 @@
         <label><input type="radio" name="radius" value="300"><span>300 m</span></label>
         <label><input type="radio" name="radius" value="500" checked><span>500 m</span></label>
         <label><input type="radio" name="radius" value="1000"><span>1 km</span></label>
+        <label><input type="radio" name="radius" value="1500"><span>1.5 km</span></label>
       </div>
     </fieldset>
     <p id="near-status" class="near-status" role="status"></p>
@@ -137,6 +139,7 @@
   </dialog>
 
   <script src="i18n.js"></script>
+  <script src="hours.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

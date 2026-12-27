@@ -96,6 +96,7 @@
         .map((place) => {
           const kept = { name: clean(place.name), on: place.on !== false };
           if (typeof place.food === 'string') kept.food = clean(place.food);
+          if (typeof place.hours === 'string') kept.hours = place.hours;
           if (Number.isFinite(place.lat) && Number.isFinite(place.lon)) {
             kept.lat = place.lat;
             kept.lon = place.lon;
@@ -647,10 +648,12 @@
     const { name, leadKey, when } = shownResult;
     $('ticket-lead').textContent = t(leadKey);
     const place = find(name);
-    const time = when.toLocaleString(I18n.dateLocale(lang, navigator.languages), {
-      weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
-    });
-    $('ticket-time').textContent = place.food ? `${I18n.foodLabel(lang, place.food)} · ${time}` : time;
+    const open = Hours.today(place.hours, when);
+    let opening = '';
+    if (open) opening = t('openToday', { hours: open });
+    else if (place.lat !== undefined) opening = t('noHours');
+    const about = place.food && I18n.foodLabel(lang, place.food);
+    $('ticket-time').textContent = [about, opening].filter(Boolean).join(' · ');
     const located = place.lat !== undefined;
     $('map-label').textContent = t(located ? 'directions' : 'findOnMap');
     $('map').href = located
@@ -907,7 +910,7 @@
   // Both searches return { spots, complete }. Each looks a little wide to allow
   // for the rounded location; readFound trims by real distance.
   async function askOverpass(url, lat, lon, radius, signal) {
-    const most = 1000;
+    const most = 3000; // a dense city can have about 1000 within 1.5 km, and a cut-off answer can miss the closest
     const query = `[out:json][timeout:12];nwr(around:${radius + 80},${lat},${lon})`
       + `["amenity"~"^(${Object.keys(KINDS).join('|')})$"]["name"];out center ${most};`;
     const data = await getJson(url, {
@@ -1015,12 +1018,19 @@
 
   function readFound(spots, here, radius) {
     const byName = new Map();
+    const now = new Date();
+    let closed = 0;
     for (const spot of spots) {
       const { tags } = spot;
       const name = clean(tags.name || '');
       if (!name || !Number.isFinite(spot.lat) || !Number.isFinite(spot.lon)) continue;
       const metres = metresBetween(here, spot);
       if (metres > radius) continue;
+      // Unknown hours stay in: many places don't list any.
+      if (Hours.isOpen(tags.opening_hours, now) === false) {
+        closed += 1;
+        continue;
+      }
       const cuisine = clean((tags.cuisine || '').split(/[;,]/)[0].replace(/_/g, ' '));
       const label = cuisine
         ? cuisine[0].toUpperCase() + cuisine.slice(1)
@@ -1028,10 +1038,11 @@
       const key = name.toLowerCase();
       // Keep only the closest branch of a chain.
       if (!byName.has(key) || byName.get(key).metres > metres) {
-        byName.set(key, { name, food: label, lat: spot.lat, lon: spot.lon, metres });
+        byName.set(key, { name, food: label, lat: spot.lat, lon: spot.lon, metres, hours: tags.opening_hours });
       }
     }
-    return [...byName.values()].sort((a, b) => a.metres - b.metres).slice(0, MAX_FOUND);
+    const open = [...byName.values()].sort((a, b) => a.metres - b.metres).slice(0, MAX_FOUND);
+    return { open, closed };
   }
 
   function drawStatus() {
@@ -1062,9 +1073,10 @@
       setStatus('looking', { near });
       const spots = await searchServers(here, radius);
       if (id !== searchId) return;
-      found = readFound(spots, here, radius);
+      const { open, closed } = readFound(spots, here, radius);
+      found = open;
       if (found.length) setStatus('found', { count: found.length, closest: found.length === MAX_FOUND, near });
-      else setStatus('noneFound', { near });
+      else setStatus(closed ? 'noneOpen' : 'noneFound', { near });
     } catch (error) {
       if (id !== searchId) return;
       status = error.key ? { key: error.key, params: error.params } : { raw: error.message };
@@ -1248,6 +1260,20 @@
       nameInput.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
   }));
+
+  // Back to the start page. The list stays as it is.
+  $('home').addEventListener('click', () => {
+    if (picking || !start.hidden) return;
+    // Undo what entering did, so the start page shows again.
+    [$('start-copy'), $('start-ball')].forEach((node) => node.getAnimations().forEach((animation) => animation.cancel()));
+    start.classList.remove('leaving');
+    drawStartText();
+    start.hidden = false;
+    $('main').hidden = true;
+    say('');
+    window.scrollTo(0, 0);
+    $('enter').focus({ preventScroll: true });
+  });
 
   /* ---------- Events ---------- */
 

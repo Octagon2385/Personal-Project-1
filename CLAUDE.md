@@ -7,13 +7,14 @@
 
 - Install: nothing to install. There is no build step and no dependencies.
 - Run: `python -m http.server 8000`, then open <http://localhost:8000>.
-- Test: `node --test tests/i18n.test.js` covers the text only. Check changes by hand in a browser, at a narrow phone width, in light and dark mode, and with reduced motion on. Shaking needs a real phone over HTTPS.
+- Test: `node --test tests/i18n.test.js tests/hours.test.js` covers the text and the opening hours reader only. Check changes by hand in a browser, at a narrow phone width, in light and dark mode, and with reduced motion on. Shaking needs a real phone over HTTPS.
 
 ## Code layout
 
 - `index.html`: all the markup (start page, ball, list, "Food near you" dialog).
 - `style.css`: all the styles.
 - `app.js`: all the behaviour, in one strict-mode IIFE split by section comments.
+- `hours.js`: reads opening hours from map data. Loads before `app.js`.
 - `i18n.js`: all the wording, in English and Malay. Loads before `app.js`.
 - `tests/`: Node tests for `i18n.js` and the text keys.
 - `icons/` and `manifest.webmanifest`: the tab and Home Screen icons.

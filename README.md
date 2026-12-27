@@ -7,7 +7,7 @@ A web app for people who can't decide where to eat. Fill a glass ball with place
 ## What it does
 
 - Use it in English or Malay, with the EN/BM switch.
-- Add your own places, or search for food within 300 m, 500 m or 1 km.
+- Add your own places, or search for food within 300 m, 500 m, 1 km or 1.5 km. Places whose listed hours say they are closed are left out.
 - Pick by shaking your phone, tapping or dragging the ball, or pressing the button.
 - Turn down a result and pick again.
 - Open the chosen place in Google Maps.
@@ -28,7 +28,7 @@ Nothing to install. It is plain HTML, CSS and JavaScript.
 ## Test
 
 ```
-node --test tests/i18n.test.js
+node --test tests/i18n.test.js tests/hours.test.js
 ```
 
 ## Run
