@@ -82,6 +82,7 @@
     addOthers: ({ count }) => `Add the other ${count}`,
     finePrint: "Your location, rounded to about 100 m, goes to up to three public OpenStreetMap search servers. This app doesn't save it.",
     finePrintData: 'Place data ©',
+    osmCredit: 'OpenStreetMap contributors',
 
     noGeolocation: "This browser can't share your location.",
     blocked: 'Location is blocked. Allow it for this site in your browser settings, then try again.',
@@ -115,14 +116,14 @@
     shareList: 'Kongsi senarai',
     copied: 'Disalin',
 
-    shake: 'Goncang untuk saya',
+    shake: 'Tolong goncangkan',
     shaking: 'Menggoncang…',
     shakeAgain: 'Goncang lagi',
     hintHold: 'Berhenti goncang bila nak jawapan.',
     hintShakePhone: 'Goncang telefon, atau ketik bola.',
-    hintTapOnce: 'Ketik bola sekali untuk hidupkan goncangan.',
+    hintTapOnce: 'Ketik bola sekali, lepas tu boleh goncang telefon.',
     hintTapDrag: 'Ketik bola, atau seret ke kiri kanan.',
-    hintSwitchOn: 'Hidupkan sekurang-kurangnya dua tempat untuk goncang.',
+    hintSwitchOn: 'Pilih sekurang-kurangnya dua tempat untuk goncang.',
     hintOneMore: 'Tambah satu lagi tempat untuk goncang.',
     hintAddTwo: 'Tambah sekurang-kurangnya dua tempat untuk goncang.',
 
@@ -146,7 +147,7 @@
     removePlace: ({ name }) => `Buang ${name}`,
     sharedList: ({ names, more }) => `Ada orang kongsi senarai dengan anda: ${names}${more ? ` dan ${more} lagi` : ''}.`,
 
-    storageBlocked: 'Pelayar ini menyekat storan, jadi senarai anda akan hilang kalau dimuat semula.',
+    storageBlocked: 'Pelayar ini sekat storan, jadi senarai anda akan hilang kalau muat semula.',
     back: ({ name }) => `${name} dah masuk bola semula.`,
     skipping: ({ name }) => `${name} diketepikan dulu.`,
     removed: ({ name }) => `${name} dibuang.`,
@@ -177,6 +178,7 @@
     addOthers: ({ count }) => `Tambah ${count} yang lain`,
     finePrint: 'Lokasi anda, dibundarkan kepada lebih kurang 100 m, dihantar kepada sehingga tiga pelayan carian awam OpenStreetMap. Aplikasi ini tidak menyimpannya.',
     finePrintData: 'Data tempat ©',
+    osmCredit: 'penyumbang OpenStreetMap',
 
     noGeolocation: 'Pelayar ini tak boleh kongsi lokasi anda.',
     blocked: 'Lokasi disekat. Benarkan untuk laman ini dalam tetapan pelayar, kemudian cuba lagi.',
@@ -221,7 +223,7 @@
     arab: 'Arab',
     seafood: 'Makanan laut',
     chicken: 'Ayam',
-    noodle: 'Mi',
+    noodle: 'Mee',
     'coffee shop': 'Kedai kopi',
     asian: 'Asia',
     breakfast: 'Sarapan',

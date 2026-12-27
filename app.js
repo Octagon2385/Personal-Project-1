@@ -255,11 +255,11 @@
 
   const TREATS = [
     [/pizza|italian|trattoria/, '🍕'], [/sushi|japan/, '🍣'], [/taco|mexic|burrito/, '🌮'],
-    [/noodle|ramen|pho\b|mee\b|laksa/, '🍜'], [/burger/, '🍔'], [/curry|indian|kari\b/, '🍛'],
+    [/noodle|ramen|pho\b|mee\b|kuey ?teow|laksa/, '🍜'], [/burger/, '🍔'], [/curry|indian|kari\b/, '🍛'],
     [/caf[eé]|coffee|kopi|espresso/, '☕'], [/chicken|ayam|wings/, '🍗'], [/bak(ery|ed)|bread|roti/, '🥐'],
     [/ice.?cream|gelato/, '🍦'], [/chinese|dim.?sum|dumpling/, '🥟'], [/steak|grill|bbq|barbecue|korean/, '🥩'],
     [/seafood|fish|ikan/, '🐟'], [/salad|vegan|vegetarian/, '🥗'], [/rice|nasi|thai|asian/, '🍚'],
-    [/sandwich|\bdeli/, '🥪'], [/kebab|doner|shawarma/, '🥙'], [/cake|dessert/, '🍰'],
+    [/satay|\bsate\b/, '🍢'], [/sandwich|\bdeli/, '🥪'], [/kebab|doner|shawarma/, '🥙'], [/cake|dessert/, '🍰'],
   ];
 
   function treatFor(name) {
