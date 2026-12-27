@@ -6,6 +6,7 @@ A web app for people who can't decide where to eat. Fill a glass ball with place
 
 ## What it does
 
+- Use it in English or Malay, with the EN/BM switch.
 - Add your own places, or search for food within 300 m, 500 m or 1 km.
 - Pick by shaking your phone, tapping or dragging the ball, or pressing the button.
 - Turn down a result and pick again.
@@ -23,6 +24,12 @@ Place data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyrig
 ## Setup
 
 Nothing to install. It is plain HTML, CSS and JavaScript.
+
+## Test
+
+```
+node --test tests/i18n.test.js
+```
 
 ## Run
 

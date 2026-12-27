@@ -15,17 +15,18 @@
 
 In the code:
 
+- English and Malay, with an EN/BM switch. The first visit follows the browser language.
 - Add, skip, remove, undo and reset places.
 - Pick by shaking the phone, tapping or dragging the ball, or pressing the button, then veto the result if you like.
 - Search for food within 300 m, 500 m or 1 km, filter by type, and add one or all.
 - Share a list by link. The names travel after the `#`.
 - Open the winner in Google Maps.
 
-No automated tests. Next steps are not decided.
+The only automated tests cover the wording. Next steps are not decided.
 
 ## Constraints
 
 - The places list lasts through a page refresh only. Closing and reopening the site starts empty, on purpose.
-- The sound and motion choices are kept between visits.
+- The language, sound and motion choices are kept between visits.
 - Location is rounded to about 100 m before it is sent, and the app doesn't save it.
 - The map servers are shared public services that can be slow or refuse requests.
