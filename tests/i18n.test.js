@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { STRINGS, pickLang, translate, foodLabel } = require('../i18n.js');
 
 test('pickLang prefers a saved choice', () => {
@@ -37,4 +39,14 @@ test('food labels', () => {
   assert.equal(foodLabel('ms', 'Chinese'), 'Cina');
   assert.equal(foodLabel('en', 'Chinese'), 'Chinese');
   assert.equal(foodLabel('ms', 'Peruvian'), 'Peruvian');
+});
+
+test('every key the page and app use exists', () => {
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const used = [
+    ...read('index.html').matchAll(/data-i18n(?:-label)?="(\w+)"/g),
+    ...read('app.js').matchAll(/\b(?:t|say|fail|setStatus)\('(\w+)'/g),
+  ].map((match) => match[1]);
+  assert.ok(used.length > 40);
+  assert.deepEqual(used.filter((key) => !(key in STRINGS.en)), []);
 });

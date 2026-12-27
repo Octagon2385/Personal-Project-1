@@ -24,12 +24,16 @@
     </div>
     <div id="start-copy" class="start-copy">
       <div>
-        <h1 id="start-title">Hungry?<br>Shake for it.</h1>
+        <h1 id="start-title"><span data-i18n="startTitle1">Hungry?</span><br><span data-i18n="startTitle2">Shake for it.</span></h1>
         <p id="start-text">Fill the ball with places and let it pick where you eat.</p>
         <noscript><p>This page needs JavaScript.</p></noscript>
       </div>
       <div class="start-actions">
-        <button id="enter" class="primary" type="button">Start</button>
+        <button id="enter" class="primary" type="button" data-i18n="start">Start</button>
+      </div>
+      <div class="lang start-lang glass" role="group" aria-label="Language" data-i18n-label="language">
+        <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="ms" lang="ms" aria-pressed="false">BM</button>
       </div>
     </div>
   </section>
@@ -37,8 +41,12 @@
   <main id="main" hidden>
     <section class="stall" aria-labelledby="title">
       <header>
-        <h1 id="title">Where to eat?</h1>
+        <h1 id="title" data-i18n="title">Where to eat?</h1>
         <div class="toolbar glass">
+          <div class="lang" role="group" aria-label="Language" data-i18n-label="language">
+            <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+            <button type="button" data-lang="ms" lang="ms" aria-pressed="false">BM</button>
+          </div>
           <button id="sound" type="button" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4Z"/><path class="wave" d="M16 9.5a4 4 0 0 1 0 5"/><path class="wave" d="M18.5 7a8 8 0 0 1 0 10"/><path class="mute" d="m16.5 9.5 5 5m0-5-5 5"/></svg><span id="sound-label" class="sr-only">Sound on</span></button>
           <button id="share" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M12 15V4M8 8l4-4 4 4"/><path class="tray" d="M5 12v8h14v-8"/><path class="tick" pathLength="1" d="m5 13 5 5L20 7"/></svg><span id="share-label" class="sr-only">Share list</span></button>
         </div>
@@ -64,7 +72,7 @@
           </div>
           <p id="ticket-time"></p>
           <div class="ticket-actions">
-            <button id="veto" type="button">Not that one</button>
+            <button id="veto" type="button" data-i18n="notThat">Not that one</button>
             <a id="map" class="button primary" target="_blank" rel="noopener noreferrer"><span id="map-label">Find on map</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
           </div>
         </div>
@@ -74,46 +82,46 @@
 
     <section class="board glass" aria-labelledby="places-title">
       <div class="board-head">
-        <h2 id="places-title" tabindex="-1">Your places</h2>
+        <h2 id="places-title" tabindex="-1" data-i18n="yourPlaces">Your places</h2>
         <span id="count"></span>
-        <button id="reset" type="button" aria-label="Reset list" hidden>Reset</button>
+        <button id="reset" type="button" aria-label="Reset list" data-i18n="reset" data-i18n-label="resetList" hidden>Reset</button>
       </div>
 
       <div id="shared" class="shared" hidden>
         <p id="shared-text"></p>
         <div class="row">
-          <button id="shared-add" class="primary" type="button">Add them</button>
-          <button id="shared-dismiss" type="button">No thanks</button>
+          <button id="shared-add" class="primary" type="button" data-i18n="addThem">Add them</button>
+          <button id="shared-dismiss" type="button" data-i18n="noThanks">No thanks</button>
         </div>
       </div>
 
       <form id="add-form" autocomplete="off">
-        <label for="name">Add a place</label>
+        <label for="name" data-i18n="addPlace">Add a place</label>
         <div class="field">
           <input id="name" type="text" maxlength="60" enterkeyhint="done" aria-describedby="message">
-          <button id="add" class="primary" type="submit">Add</button>
+          <button id="add" class="primary" type="submit" data-i18n="add">Add</button>
         </div>
       </form>
-      <button id="nearby" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7 7-16Z"/></svg>Find food near me</button>
+      <button id="nearby" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7 7-16Z"/></svg><span data-i18n="findNear">Find food near me</span></button>
 
       <ul id="list" class="group"></ul>
-      <button id="examples" type="button" hidden>Fill with examples</button>
-      <button id="all-on" type="button" hidden>Put all back on</button>
+      <button id="examples" type="button" data-i18n="examples" hidden>Fill with examples</button>
+      <button id="all-on" type="button" data-i18n="allOn" hidden>Put all back on</button>
     </section>
   </main>
 
   <div id="toast" class="toast glass">
     <p id="message" role="status"></p>
-    <button id="undo" type="button" hidden>Undo</button>
+    <button id="undo" type="button" data-i18n="undo" hidden>Undo</button>
   </div>
 
   <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
     <div class="sheet-head">
-      <h2 id="sheet-title">Food near you</h2>
-      <button id="sheet-close" type="button" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      <h2 id="sheet-title" data-i18n="foodNear">Food near you</h2>
+      <button id="sheet-close" type="button" aria-label="Close" data-i18n-label="close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
     </div>
     <fieldset id="radius" class="segments">
-      <legend>How far will you go?</legend>
+      <legend data-i18n="howFar">How far will you go?</legend>
       <div class="track">
         <label><input type="radio" name="radius" value="300"><span>300 m</span></label>
         <label><input type="radio" name="radius" value="500" checked><span>500 m</span></label>
@@ -121,13 +129,14 @@
       </div>
     </fieldset>
     <p id="near-status" class="near-status" role="status"></p>
-    <button id="near-search" class="primary" type="button">Use my location</button>
-    <div id="foods" class="foods" role="group" aria-label="Filter by food" hidden></div>
+    <button id="near-search" class="primary" type="button" data-i18n="useLocation">Use my location</button>
+    <div id="foods" class="foods" role="group" aria-label="Filter by food" data-i18n-label="filterFood" hidden></div>
     <button id="add-all" class="primary" type="button" hidden></button>
     <ul id="near-list" class="group near-list"></ul>
-    <p class="fine-print">Your location, rounded to about 100 m, goes to up to three public OpenStreetMap search servers. This app doesn't save it. Place data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+    <p class="fine-print"><span data-i18n="finePrint">Your location, rounded to about 100 m, goes to up to three public OpenStreetMap search servers. This app doesn't save it.</span> <span data-i18n="finePrintData">Place data ©</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
   </dialog>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

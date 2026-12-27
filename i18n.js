@@ -133,9 +133,9 @@
     findOnMap: 'Cari di peta',
 
     yourPlaces: 'Tempat anda',
-    countOn: ({ on, total }) => `${on} daripada ${total} dipilih`,
-    reset: 'Kosongkan',
-    resetList: 'Kosongkan senarai',
+    countOn: ({ on, total }) => `${on}/${total} dipilih`,
+    reset: 'Padam',
+    resetList: 'Padam senarai',
     addThem: 'Tambah',
     noThanks: 'Tak apa',
     addPlace: 'Tambah tempat',

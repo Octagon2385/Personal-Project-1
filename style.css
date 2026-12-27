@@ -140,6 +140,27 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .toolbar { display: flex; flex: none; padding: 2px; border-radius: 999px; }
 .toolbar button { width: 46px; min-height: 46px; padding: 0; background: transparent; color: var(--ink); }
 
+/* Language switch */
+.lang { display: flex; flex: none; border-radius: 999px; }
+.lang button, .toolbar .lang button, .start .lang button {
+  width: 42px; min-height: 46px; padding: 0; border-radius: 999px;
+  background: transparent; color: var(--ink); box-shadow: none;
+  font-size: 0.875rem; font-weight: 700;
+}
+.lang button[aria-pressed="true"], .toolbar .lang button[aria-pressed="true"], .start .lang button[aria-pressed="true"] {
+  background: var(--ink); color: var(--base);
+}
+.start-lang { position: absolute; top: calc(0.9rem + env(safe-area-inset-top)); right: 1rem; padding: 2px; }
+
+/* "Nak makan mana?" is longer than the English title, so make room for it on phones. */
+@media (max-width: 420px) {
+  .toolbar .lang button { width: 36px; }
+  .toolbar button { width: 42px; }
+  :root[lang="ms"] #title { font-size: clamp(1.25rem, 6.8vw, 1.75rem); }
+  :root[lang="ms"] h2 { font-size: 1.2rem; }
+  :root[lang="ms"] #count { font-size: 0.85rem; }
+}
+
 /* The ball */
 .stage {
   position: relative;
@@ -364,7 +385,7 @@ button:not(:disabled):active::before, .button:active::before { opacity: 1; trans
 /* List */
 .board { min-width: 0; padding: 1.25rem 1rem 1rem; border-radius: 34px; }
 .board > button { width: 100%; }
-.board-head { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; padding: 0 0 0 0.35rem; }
+.board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.45rem; padding: 0 0 0 0.35rem; }
 #count { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 
 form { margin: 0.9rem 0 0.6rem; }

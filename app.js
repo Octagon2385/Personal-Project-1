@@ -8,9 +8,9 @@
   const SOUND_KEY = 'where-to-eat-spinner:sound';
   const LEFT_KEY = 'where-to-eat-spinner:left';
   const MOTION_KEY = 'where-to-eat-spinner:motion';
+  const LANG_KEY = 'where-to-eat-spinner:lang';
   const MAX_LENGTH = 60;
   const MAX_SHARED = 100;
-  const EXAMPLES = ['Pizza', 'Sushi', 'Tacos', 'Noodles', 'Burgers', 'Curry'];
   const COLORS = [
     { fill: '#e5383f', text: '#ffffff' },
     { fill: '#ffab2e', text: '#0c1b2e' },
@@ -39,6 +39,14 @@
   let removed = null;
   let sharedNames = [];
   let soundOn = readSound();
+  let lang = readLang();
+  // Kept as keys and values, so that they can be redrawn in the other language.
+  let note = { key: '', params: {} }; // the message at the bottom
+  let shownResult = null; // { name, leadKey, when }
+  let status = null; // the nearby search: { key, params } or { raw }
+
+  const t = (key, params) => I18n.translate(lang, key, params);
+  const fail = (key, params) => Object.assign(new Error(key), { key, params });
 
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
   const SPRING = 'cubic-bezier(0.3, 1.5, 0.6, 1)';
@@ -116,6 +124,14 @@
     }
   }
 
+  function readLang() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(LANG_KEY);
+    } catch { /* Go by the browser's language. */ }
+    return I18n.pickLang(saved, navigator.languages);
+  }
+
   /* ---------- Drawing ---------- */
 
   let toastTimer = 0;
@@ -130,10 +146,14 @@
     $('toast').classList.remove('shown');
   }
 
-  function say(text, undoable = false) {
-    message.textContent = canSave
-      ? text
-      : `${text} This browser is blocking storage, so your list will be lost if you refresh.`.trim();
+  function drawMessage() {
+    const text = note.key ? t(note.key, note.params) : '';
+    message.textContent = canSave ? text : `${text} ${t('storageBlocked')}`.trim();
+  }
+
+  function say(key, params = {}, undoable = false) {
+    note = { key, params };
+    drawMessage();
     if (!undoable) removed = null;
     undoButton.hidden = !undoable;
     $('toast').classList.toggle('shown', Boolean(message.textContent));
@@ -272,11 +292,11 @@
     name.textContent = place.name;
     button.type = 'button';
     button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
-    button.setAttribute('aria-label', `Remove ${place.name}`);
+    button.setAttribute('aria-label', t('removePlace', { name: place.name }));
     button.addEventListener('click', () => remove(place.name));
     label.append(box, name);
     item.append(label, button);
-    return { item, box };
+    return { item, box, button };
   }
 
   function drawList() {
@@ -365,7 +385,8 @@
   function closeResult() {
     if (!ticket.hidden) glideBoard(() => { ticket.hidden = true; hint.hidden = false; });
     stage.classList.remove('won');
-    shakeButton.textContent = 'Shake for me';
+    shownResult = null;
+    drawShakeLabel();
     wash(null);
   }
 
@@ -376,17 +397,33 @@
     });
     $('sound').disabled = false;
     shakeButton.disabled = picking || active.length < 2;
-    shakeButton.textContent = picking ? 'Shaking…' : 'Shake for me';
+    drawShakeLabel();
+  }
+
+  function drawShakeLabel() {
+    let key = 'shake';
+    if (picking) key = 'shaking';
+    else if (stage.classList.contains('won')) key = 'shakeAgain';
+    shakeButton.textContent = t(key);
   }
 
   function hintText() {
     if (active.length >= 2) {
-      if (motion === 'on') return 'Shake your phone, or tap the ball.';
-      if (motion === 'ask') return 'Tap the ball once to turn on shaking.';
-      return 'Tap the ball, or drag it side to side.';
+      if (motion === 'on') return t('hintShakePhone');
+      if (motion === 'ask') return t('hintTapOnce');
+      return t('hintTapDrag');
     }
-    if (places.length >= 2) return 'Switch on at least two places to shake.';
-    return places.length ? 'Add one more place to shake.' : 'Add at least two places to shake.';
+    if (places.length >= 2) return t('hintSwitchOn');
+    return places.length ? t('hintOneMore') : t('hintAddTwo');
+  }
+
+  function drawHint() {
+    if (!picking) hint.textContent = hintText();
+    else hint.textContent = motion === 'on' ? t('hintHold') : '';
+  }
+
+  function countText() {
+    return places.length ? t('countOn', { on: active.length, total: places.length }) : '';
   }
 
   function render() {
@@ -394,8 +431,8 @@
     drawBall();
     drawList();
     closeResult();
-    hint.textContent = hintText();
-    const count = places.length ? `${active.length} of ${places.length} on` : '';
+    drawHint();
+    const count = countText();
     if ($('count').textContent !== count) {
       $('count').textContent = count;
       animate($('count'), [{ transform: 'translateY(-5px)', opacity: 0.3 }, {}], {
@@ -416,7 +453,7 @@
     place.on = !place.on;
     save();
     render();
-    say(place.on ? `${place.name} is back in the ball.` : `Skipping ${place.name} for now.`);
+    say(place.on ? 'back' : 'skipping', { name: place.name });
   }
 
   function remove(name) {
@@ -425,7 +462,7 @@
     save();
     render();
     removed = { place, index };
-    say(`Removed ${place.name}.`, true);
+    say('removed', { name: place.name }, true);
     undoButton.focus({ preventScroll: true });
   }
 
@@ -494,7 +531,7 @@
 
   function setMotion(state) {
     motion = state;
-    if (!picking) hint.textContent = hintText();
+    if (!picking) drawHint();
   }
 
   function onMotion(event) {
@@ -559,7 +596,7 @@
     say('');
     closeResult();
     drawBall();
-    hint.textContent = motion === 'on' ? 'Hold still when you want your answer.' : '';
+    drawHint();
     updateControls();
     stage.scrollIntoView({ block: 'nearest' });
 
@@ -589,25 +626,43 @@
     lastPick = performance.now();
     jolts = [];
     updateControls();
-    reveal(index, winner, "You're going to");
+    reveal(index, winner, 'goingTo');
     [523, 659, 784, 1047].forEach((note, i) => beep(note, 0.35, 0.1, i * 0.09));
     if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
     throwConfetti();
   }
 
   // The winner's colour fills the ball, then the page.
-  function reveal(index, name, lead) {
+  function reveal(index, name, leadKey) {
     showOnPlate(name);
     animate(plate, [{ transform: 'scale(0.6)', opacity: 0.2 }, {}], { duration: 520, easing: SPRING });
     blobs.forEach(({ node }, i) => node.classList.toggle('winning', i === index % COLORS.length));
     wash(colorFor(index));
-    showTicket(name, lead);
+    showTicket(name, leadKey);
   }
 
-  function showTicket(name, lead) {
+  // The words around the winner, redrawn when the language changes.
+  function drawTicket() {
+    if (!shownResult) return;
+    const { name, leadKey, when } = shownResult;
+    $('ticket-lead').textContent = t(leadKey);
+    const place = find(name);
+    const time = when.toLocaleString(lang === 'ms' ? 'ms-MY' : undefined, {
+      weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+    });
+    $('ticket-time').textContent = place.food ? `${I18n.foodLabel(lang, place.food)} · ${time}` : time;
+    const located = place.lat !== undefined;
+    $('map-label').textContent = t(located ? 'directions' : 'findOnMap');
+    $('map').href = located
+      ? `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+  }
+
+  function showTicket(name, leadKey) {
     stage.classList.add('won');
-    shakeButton.textContent = 'Shake again';
-    $('ticket-lead').textContent = lead;
+    drawShakeLabel();
+    shownResult = { name, leadKey, when: new Date() };
+    drawTicket();
     $('winner').replaceChildren(...name.split(' ').flatMap((word, i) => {
       const span = document.createElement('span');
       span.textContent = word;
@@ -615,16 +670,6 @@
       return i ? [' ', span] : [span];
     }));
     $('winner').classList.toggle('long', name.length > 24);
-    const place = find(name);
-    const time = new Date().toLocaleString(undefined, {
-      weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
-    });
-    $('ticket-time').textContent = place.food ? `${place.food} · ${time}` : time;
-    const located = place.lat !== undefined;
-    $('map-label').textContent = located ? 'Directions' : 'Find on map';
-    $('map').href = located
-      ? `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
     $('veto').hidden = active.length < 2;
     glideBoard(() => { ticket.hidden = false; hint.hidden = true; });
     ticket.parentElement.scrollIntoView({
@@ -641,7 +686,7 @@
     render();
     shakeButton.focus({ preventScroll: true });
     if (active.length === 1) {
-      reveal(0, active[0], 'Last one standing');
+      reveal(0, active[0], 'lastOne');
       $('map').focus({ preventScroll: true });
     } else {
       pick();
@@ -750,13 +795,23 @@
     }
     if (!sharedNames.length) {
       clearSharedLink();
-      say('Nothing new in that shared list.');
+      say('nothingNew');
       return;
     }
-    const count = sharedNames.length;
-    const preview = sharedNames.slice(0, 4).join(', ') + (count > 4 ? ` and ${count - 4} more` : '');
-    $('shared-text').textContent = `Someone shared a list with you: ${preview}.`;
+    drawShared();
     $('shared').hidden = false;
+  }
+
+  function drawShared() {
+    if (!sharedNames.length) return;
+    $('shared-text').textContent = t('sharedList', {
+      names: sharedNames.slice(0, 4).join(', '),
+      more: Math.max(0, sharedNames.length - 4),
+    });
+  }
+
+  function drawShareLabel() {
+    $('share-label').textContent = t($('share').classList.contains('done') ? 'copied' : 'shareList');
   }
 
   function clearSharedLink() {
@@ -774,7 +829,7 @@
     }).toString();
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try {
-        await navigator.share({ title: 'Where to eat?', url: url.href });
+        await navigator.share({ title: t('pageTitle'), url: url.href });
         return;
       } catch (error) {
         if (error.name === 'AbortError') return;
@@ -782,16 +837,16 @@
     }
     try {
       await navigator.clipboard.writeText(url.href);
-      $('share-label').textContent = 'Copied';
       $('share').classList.add('done');
+      drawShareLabel();
       clearTimeout(shareTimer);
       shareTimer = setTimeout(() => {
-        $('share-label').textContent = 'Share list';
         $('share').classList.remove('done');
+        drawShareLabel();
       }, 1800);
-      say('Link copied. Anyone who opens it can add these places.');
+      say('linkCopied');
     } catch {
-      window.prompt('Copy this link:', url.href);
+      window.prompt(t('copyPrompt'), url.href);
     }
   }
 
@@ -825,14 +880,12 @@
   function locate() {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
-        reject(new Error("This browser can't share your location."));
+        reject(fail('noGeolocation'));
         return;
       }
       navigator.geolocation.getCurrentPosition(
         ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
-        (error) => reject(new Error(error.code === 1
-          ? 'Location is blocked. Allow it for this site in your browser settings, then try again.'
-          : "Couldn't find where you are. Check that location is turned on, then try again.")),
+        (error) => reject(error.code === 1 ? fail('blocked') : fail('noFix')),
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
       );
     });
@@ -863,7 +916,7 @@
       signal,
     });
     // An overloaded server can answer "OK" with a remark and no results.
-    if (!Array.isArray(data.elements) || (data.remark && !data.elements.length)) throw new Error('overloaded');
+    if (!Array.isArray(data.elements) || (data.remark && !data.elements.length)) throw fail('overloaded');
     return {
       spots: data.elements.map((element) => ({
         lat: (element.center || element).lat,
@@ -879,7 +932,7 @@
     const query = new URLSearchParams({ lat, lon, radius: (radius + 80) / 1000, limit: most });
     Object.keys(KINDS).forEach((kind) => query.append('osm_tag', `amenity:${kind}`));
     const data = await getJson(`https://photon.komoot.io/reverse?${query}`, { signal });
-    if (!Array.isArray(data.features)) throw new Error('unreadable');
+    if (!Array.isArray(data.features)) throw fail('unreadable');
     return {
       spots: data.features.map(({ geometry, properties }) => ({
         lat: geometry.coordinates[1],
@@ -906,21 +959,19 @@
         settle(value);
         stop.abort();
       };
-      const fail = () => finish(reject, new Error(
-        `The map search isn't answering. Wait a minute, then try again. (${reasons.join(', ')})`,
-      ));
+      const giveUp = () => finish(reject, fail('mapDown', { reasons }));
       const limit = setTimeout(() => {
-        reasons.push('too slow');
-        fail();
+        reasons.push({ key: 'tooSlow' });
+        giveUp();
       }, GIVE_UP);
       const startNext = () => {
         clearTimeout(headStart);
         while (next < SERVERS.length && SERVERS[next].restUntil > Date.now()) {
-          reasons.push(`${SERVERS[next].name}: resting`);
+          reasons.push({ server: SERVERS[next].name, key: 'resting' });
           next += 1;
         }
         if (next === SERVERS.length) {
-          if (!running) fail();
+          if (!running) giveUp();
           return;
         }
         const server = SERVERS[next];
@@ -933,7 +984,10 @@
             if (stop.signal.aborted) return;
             running -= 1;
             if ([403, 406, 429].includes(error.status)) server.restUntil = Date.now() + REST;
-            reasons.push(`${server.name}: ${error instanceof TypeError ? 'no connection' : error.message}`);
+            let key = error.key || 'unreadable';
+            if (error instanceof TypeError) key = 'noConnection';
+            else if (error.status) key = 'httpError';
+            reasons.push({ server: server.name, key, status: error.status });
             startNext();
           },
         );
@@ -980,6 +1034,17 @@
     return [...byName.values()].sort((a, b) => a.metres - b.metres).slice(0, MAX_FOUND);
   }
 
+  function drawStatus() {
+    let text = '';
+    if (status) text = status.key ? t(status.key, status.params) : status.raw;
+    $('near-status').textContent = text;
+  }
+
+  function setStatus(key, params) {
+    status = { key, params };
+    drawStatus();
+  }
+
   async function searchNearby() {
     searchId += 1;
     const id = searchId;
@@ -990,26 +1055,25 @@
     drawFound();
     sheet.classList.add('searching');
     $('near-search').hidden = true;
-    $('near-status').textContent = 'Finding where you are…';
-    let text;
+    setStatus('findingYou');
     try {
       const here = await locate();
       if (id !== searchId) return;
-      $('near-status').textContent = `Looking for food within ${near}…`;
+      setStatus('looking', { near });
       const spots = await searchServers(here, radius);
       if (id !== searchId) return;
       found = readFound(spots, here, radius);
-      text = found.length
-        ? `${found.length}${found.length === MAX_FOUND ? ' closest' : ''} ${found.length === 1 ? 'place' : 'places'} within ${near}. Tap to add.`
-        : `No food on the map within ${near}. Try going further.`;
+      if (found.length) setStatus('found', { count: found.length, closest: found.length === MAX_FOUND, near });
+      else setStatus('noneFound', { near });
     } catch (error) {
       if (id !== searchId) return;
-      text = error.message;
-      $('near-search').textContent = 'Try again';
+      status = error.key ? { key: error.key, params: error.params } : { raw: error.message };
+      drawStatus();
+      $('near-search').dataset.i18n = 'tryAgain';
+      $('near-search').textContent = t('tryAgain');
       $('near-search').hidden = false;
     }
     sheet.classList.remove('searching');
-    $('near-status').textContent = text;
     drawFound();
   }
 
@@ -1021,7 +1085,7 @@
     $('foods').replaceChildren(...[['', found.length], ...foods].map(([name, count]) => {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.textContent = `${name || 'All'} ${count}`;
+      chip.textContent = `${name ? I18n.foodLabel(lang, name) : t('all')} ${count}`;
       chip.setAttribute('aria-pressed', name === food);
       chip.addEventListener('click', () => {
         food = name;
@@ -1047,8 +1111,8 @@
     const button = $('add-all');
     button.hidden = shown.length < 2;
     button.disabled = left === 0;
-    if (!left) button.textContent = 'All added';
-    else button.textContent = left === shown.length ? `Add all ${left}` : `Add the other ${left}`;
+    if (!left) button.textContent = t('allAdded');
+    else button.textContent = t(left === shown.length ? 'addAll' : 'addOthers', { count: left });
   }
 
   function addAll() {
@@ -1074,7 +1138,7 @@
         const detail = document.createElement('small');
         item.style.setProperty('--i', Math.min(index, 10));
         name.textContent = spot.name;
-        detail.textContent = `${spot.food} · ${Math.max(10, Math.round(spot.metres / 10) * 10)} m`;
+        detail.textContent = `${I18n.foodLabel(lang, spot.food)} · ${Math.max(10, Math.round(spot.metres / 10) * 10)} m`;
         words.append(name, detail);
         button.type = 'button';
         button.append(words);
@@ -1112,10 +1176,11 @@
     if (sheet.classList.contains('searching')) {
       searchId += 1; // drop the unfinished search
       sheet.classList.remove('searching');
-      $('near-status').textContent = '';
+      status = null;
+      drawStatus();
       $('near-search').hidden = false;
     }
-    if (addedNearby > 0) say(`Added ${addedNearby} ${addedNearby === 1 ? 'place' : 'places'} near you.`);
+    if (addedNearby > 0) say('addedNear', { count: addedNearby });
   });
   sheet.addEventListener('click', (event) => {
     if (event.target !== sheet) return;
@@ -1139,9 +1204,10 @@
 
   function drawStart() {
     makeBlobs($('start-blobs')).forEach(({ node }) => node.classList.add('on'));
-    if (active.length >= 2) {
-      $('start-text').textContent = `Your ${active.length} places are in the ball, ready to shake.`;
-    }
+  }
+
+  function drawStartText() {
+    $('start-text').textContent = active.length >= 2 ? t('startReady', { count: active.length }) : t('startText');
   }
 
   // Shrinks the start page's ball onto the real one.
@@ -1199,15 +1265,15 @@
     if (picking) return;
     const name = clean(nameInput.value);
     if (!name) {
-      say('Type a name first.');
+      say('typeName');
       wobble(nameInput);
     } else if (find(name)) {
-      say(`${find(name).name} is already on your list.`);
+      say('alreadyOn', { name: find(name).name });
       wobble(nameInput);
       animate(rows.get(find(name).name).item, [{ background: 'rgb(255 210 87 / 0.35)' }, {}], { duration: 1200 });
     } else {
       addNames([name]);
-      say(`Added ${name}.`);
+      say('added', { name });
       nameInput.value = '';
     }
     nameInput.focus();
@@ -1219,7 +1285,7 @@
       places = removed.all;
       save();
       render();
-      say('Your list is back.');
+      say('listBack');
       shakeButton.focus({ preventScroll: true });
       return;
     }
@@ -1227,14 +1293,14 @@
     if (!find(place.name)) places.splice(index, 0, place);
     save();
     render();
-    say(`Put ${place.name} back.`);
+    say('putBack', { name: place.name });
     list.children[Math.min(index, places.length - 1)].querySelector('input')
       .focus({ preventScroll: true });
   });
 
   $('examples').addEventListener('click', () => {
-    addNames(EXAMPLES);
-    say("Added some examples. Remove any you don't want.");
+    addNames(I18n.EXAMPLES[lang]);
+    say('addedExamples');
     shakeButton.focus({ preventScroll: true });
   });
 
@@ -1244,7 +1310,8 @@
     save();
     render();
     removed = { all };
-    say(all.length === 1 ? `Removed ${all[0].name}.` : `Removed all ${all.length} places.`, true);
+    if (all.length === 1) say('removed', { name: all[0].name }, true);
+    else say('removedAll', { count: all.length }, true);
     undoButton.focus({ preventScroll: true });
   });
 
@@ -1252,14 +1319,14 @@
     places.forEach((place) => { place.on = true; });
     save();
     render();
-    say('Everything is back in the ball.');
+    say('everythingBack');
     shakeButton.focus({ preventScroll: true });
   });
 
   $('shared-add').addEventListener('click', () => {
     const count = addNames(sharedNames).length;
     clearSharedLink();
-    say(`Added ${count} ${count === 1 ? 'place' : 'places'}.`);
+    say('addedCount', { count });
     shakeButton.focus({ preventScroll: true });
   });
 
@@ -1269,10 +1336,47 @@
   });
 
   function showSound() {
-    $('sound-label').textContent = soundOn ? 'Sound on' : 'Sound off';
+    $('sound-label').textContent = t(soundOn ? 'soundOn' : 'soundOff');
     $('sound').setAttribute('aria-pressed', soundOn);
-    $('sound').setAttribute('aria-label', 'Sound');
+    $('sound').setAttribute('aria-label', t('sound'));
   }
+
+  /* ---------- Language ---------- */
+
+  // Redraws words only: the list, the result and the message timer are left alone.
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-label]').forEach((node) => {
+      node.setAttribute('aria-label', t(node.dataset.i18nLabel));
+    });
+    document.querySelectorAll('[data-lang]').forEach((button) => {
+      button.setAttribute('aria-pressed', button.dataset.lang === lang);
+    });
+    rows.forEach(({ button }, name) => button.setAttribute('aria-label', t('removePlace', { name })));
+    $('count').textContent = countText();
+    drawHint();
+    drawShakeLabel();
+    showSound();
+    drawShareLabel();
+    drawStartText();
+    drawShared();
+    drawMessage();
+    drawTicket();
+    drawStatus();
+    drawAddAll();
+  }
+
+  document.querySelectorAll('[data-lang]').forEach((button) => {
+    button.addEventListener('click', () => {
+      lang = button.dataset.lang;
+      try {
+        localStorage.setItem(LANG_KEY, lang);
+      } catch { /* The choice still holds until the page closes. */ }
+      applyLanguage();
+    });
+  });
 
   $('sound').addEventListener('click', () => {
     soundOn = !soundOn;
@@ -1295,7 +1399,7 @@
 
   setUpMotion();
   render();
-  showSound();
+  applyLanguage();
   say('');
   drawStart();
   // Someone opening a shared list goes straight to it.
