@@ -647,7 +647,7 @@
     const { name, leadKey, when } = shownResult;
     $('ticket-lead').textContent = t(leadKey);
     const place = find(name);
-    const time = when.toLocaleString(lang === 'ms' ? 'ms-MY' : undefined, {
+    const time = when.toLocaleString(I18n.dateLocale(lang, navigator.languages), {
       weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
     });
     $('ticket-time').textContent = place.food ? `${I18n.foodLabel(lang, place.food)} · ${time}` : time;

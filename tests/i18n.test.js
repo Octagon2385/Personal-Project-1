@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { STRINGS, pickLang, translate, foodLabel } = require('../i18n.js');
+const { STRINGS, pickLang, translate, foodLabel, dateLocale } = require('../i18n.js');
 
 test('pickLang prefers a saved choice', () => {
   assert.equal(pickLang('en', ['ms-MY']), 'en');
@@ -49,4 +49,11 @@ test('every key the page and app use exists', () => {
   ].map((match) => match[1]);
   assert.ok(used.length > 40);
   assert.deepEqual(used.filter((key) => !(key in STRINGS.en)), []);
+});
+
+test('dates follow the chosen language, not only the browser', () => {
+  assert.equal(dateLocale('ms', ['en-US']), 'ms-MY');
+  assert.equal(dateLocale('en', ['ms-MY', 'en-GB']), 'en-GB');
+  assert.equal(dateLocale('en', ['ms-MY']), 'en');
+  assert.equal(dateLocale('en', ['fr-FR']), 'en');
 });

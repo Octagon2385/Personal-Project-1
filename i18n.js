@@ -234,6 +234,12 @@
     return /^ms\b/i.test((languages && languages[0]) || '') ? 'ms' : 'en';
   }
 
+  // English keeps the browser's own English format, such as en-GB.
+  function dateLocale(lang, languages) {
+    if (lang === 'ms') return 'ms-MY';
+    return (languages || []).find((code) => /^en\b/i.test(code)) || 'en';
+  }
+
   function translate(lang, key, params = {}) {
     const value = STRINGS[lang][key];
     if (key === 'mapDown') {
@@ -251,7 +257,7 @@
     return lang === 'ms' && Object.hasOwn(FOODS, key) ? FOODS[key] : food;
   }
 
-  const api = { STRINGS, EXAMPLES, pickLang, translate, foodLabel };
+  const api = { STRINGS, EXAMPLES, pickLang, translate, foodLabel, dateLocale };
   if (typeof module === 'object') module.exports = api;
   else window.I18n = api;
 })();
